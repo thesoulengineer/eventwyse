@@ -245,14 +245,14 @@ isOneToOne: false
                   ]
                 },"event_staff": {
                   Row: {
-                    "created_at": string,"event_id": string,"profile_id": string
+                    "created_at": string,"event_id": string,"profile_id": string,"stations": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"event_id": string,"profile_id": string
+                    "created_at"?: string,"event_id": string,"profile_id": string,"stations"?: (string)[]
                   }
                   Update: {
-                    "created_at"?: string,"event_id"?: string,"profile_id"?: string
+                    "created_at"?: string,"event_id"?: string,"profile_id"?: string,"stations"?: (string)[]
                   }
                   Relationships: [
                     {
@@ -799,6 +799,32 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"staff_invites": {
+                  Row: {
+                    "accepted_at": string | null,"accepted_by": string | null,"created_at": string,"email": string,"event_ids": (string)[],"expires_at": string,"id": string,"invited_by": string | null,"revoked_at": string | null,"staff_role": Database["public"]['Enums']["staff_role"],"stations": (string)[],"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email": string,"event_ids"?: (string)[],"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"revoked_at"?: string | null,"staff_role": Database["public"]['Enums']["staff_role"],"stations"?: (string)[],"token_hash": string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"created_at"?: string,"email"?: string,"event_ids"?: (string)[],"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"revoked_at"?: string | null,"staff_role"?: Database["public"]['Enums']["staff_role"],"stations"?: (string)[],"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "staff_invites_accepted_by_fkey"
+      columns: ["accepted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "staff_invites_invited_by_fkey"
+      columns: ["invited_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -839,9 +865,17 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "accommodation_availability":
+            "accept_staff_invite":
+{ Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["staff_role"]
+                           },
+"accommodation_availability":
 { Args: { "p_event_id": string }; Returns: {
               "gender_rule": Database["public"]['Enums']["gender_rule"],"name": string,"option_id": string,"places_left": number,"price": number
+            }[]
+                           },
+"admin_event_summaries":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "active_registrations": number,"capacity": number,"ends_at": string,"id": string,"oldest_proof_at": string,"phase": Database["public"]['Enums']["event_phase"],"proofs_waiting": number,"slug": string,"staff": Json,"starts_at": string,"title": string,"venue": string
             }[]
                            },
 "approve_registration":
@@ -942,6 +976,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"create_staff_invite":
+{ Args: { "p_email": string,"p_event_ids"?: (string)[],"p_role": Database["public"]['Enums']["staff_role"],"p_stations"?: (string)[] }; Returns: {
+              "email": string,"expires_at": string,"has_account": boolean,"invite_id": string,"token": string
+            }[]
+                           },
 "enqueue_bus_details":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1103,6 +1142,9 @@ isOneToOne: false
 "is_super_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"log_authenticator_reset":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
 "meal_headcounts":
 { Args: { "p_event_id": string }; Returns: {
               "day": string,"dietary": Json,"headcount": number,"meal": Database["public"]['Enums']["meal_type"],"meal_slot_id": string
@@ -1127,6 +1169,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"my_staff_invite":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "email": string,"event_titles": (string)[],"expires_at": string,"invite_id": string,"inviter_name": string,"staff_role": Database["public"]['Enums']["staff_role"],"status": string
+            }[]
+                           },
 "my_staff_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["staff_role"]
                            },
@@ -1182,6 +1229,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"revoke_staff_invite":
+{ Args: { "p_invite_id": string }; Returns: undefined
+                           },
 "room_list":
 { Args: { "p_event_id": string }; Returns: {
               "accommodation": string,"bed_number": number,"block": string,"full_name": string,"gender": Database["public"]['Enums']["gender"],"reg_number": string,"whatsapp": string
@@ -1226,6 +1276,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"set_event_staff":
+{ Args: { "p_event_ids": (string)[],"p_profile_id": string,"p_stations"?: (string)[] }; Returns: undefined
+                           },
 "set_staff_role":
 { Args: { "p_role": Database["public"]['Enums']["staff_role"],"p_user_id": string }; Returns: {
               "created_at": string,
@@ -1245,6 +1298,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"staff_directory":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "assignments": Json,"email": string,"expires_at": string,"full_name": string,"invite_id": string,"invited_at": string,"kind": string,"last_sign_in_at": string,"mfa_enrolled": boolean,"profile_id": string,"staff_role": Database["public"]['Enums']["staff_role"]
+            }[]
+                           },
 "submit_pop":
 { Args: { "p_payment_id": string,"p_storage_path": string }; Returns: {
               "amount": number,

@@ -1,7 +1,7 @@
 -- 10. Slice 1: stations, invites, authenticator resets, admin summaries, staff directory.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(39);
+select plan(40);
 
 -- ---- helpers (rolled back with the transaction) ---------------------------
 create schema tests;
@@ -124,11 +124,13 @@ select is((select has_account from public.create_staff_invite(' ATI@example.test
   true, 'inviting an attendee reports the existing account');
 select is((select count(*)::int from public.audit_log where action = 'staff.invited' and details ->> 'email' = 'ati@example.test'), 1,
   'the invite is audited with a normalised email');
+select is((select length(token) from public.create_staff_invite('other@example.test', 'super_admin')), 48,
+  'the invite returns a link secret');
 select is((select has_account from public.create_staff_invite('fresh@example.test', 'checkin',
   array['10000000-eeee-4000-8000-000000000001']::uuid[], array['board:*'])),
   false, 'a new email has no account');
 
-select is((select count(*)::int from public.staff_directory() where kind = 'invite'), 2, 'open invites are listed');
+select is((select count(*)::int from public.staff_directory() where kind = 'invite'), 3, 'open invites are listed');
 select is((select count(*)::int from public.staff_directory() where kind = 'person'
            and profile_id in ('10000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002',
                               '10000000-0000-4000-8000-000000000003')), 3, 'staff are listed');

@@ -12,6 +12,13 @@ The hotfixes' behaviour lives on in v2 in another form: MFA-only staff rights, p
 
 # Slice 1 — Foundation: sign-in, invites, workspace
 
+**Status (9 Dec 2026): built and tested locally, not yet pushed to the hosted project.** Migration `20261209000001_slice1_staff_access.sql`, pgTAP `10_staff_access.sql`, the Next.js app (`src/`), and Playwright `e2e/staff-invite.spec.ts`. Decisions D1 (b) and D2 (drop the checkbox) were taken. Left before it counts as done: Resend on the hosted project (API key, verified sender domain, `EMAIL_FROM`), then push the migration with Katlego's go-ahead.
+
+**Changed from the plan below while building:**
+- Invite links don't use `inviteUserByEmail`. Supabase email links expire after `otp_expiry` (1 hour), but invites last 7 days. Instead `create_staff_invite` returns a random secret; the app emails `/admin/invite?token=…` through Resend (Mailpit locally). That route looks the invite up by the secret's hash with the service role, then signs the invitee in with `auth.admin.generateLink` (`invite` for a new email, `magiclink` for an existing attendee) verified on the server, and sends them to `/admin/accept-invite`. One email template for both cases.
+- `stations` is `text[] not null default '{}'` (empty for organisers) rather than null.
+- The THIS EVENT sidebar group and event switcher wait for slice 2, when there are event pages to link to. Event links already point at `/admin/events/{id}`.
+
 Canvas row **Admin 1** (AdminLogin, AcceptInvite, AdminEvents, Organisers, AuditLog) and **OrgHome** in row Admin 7.
 
 ## Database work

@@ -192,6 +192,9 @@ create table public.staff_invites (
   accepted_at timestamptz,
   accepted_by uuid references public.profiles (id) on delete set null,
   revoked_at  timestamptz,
+  -- sha256 (hex) of the secret in the email link. The server (service role)
+  -- looks invites up by it and signs the invitee in; the secret is never stored.
+  token_hash  text not null unique,
   constraint staff_invites_email_lower check (email = lower(btrim(email))),
   constraint staff_invites_email_format check (email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$')
 );
@@ -204,14 +207,14 @@ revoke all on public.staff_invites from anon, authenticated;
 
 -- create_staff_invite: super admins. Supersedes any open invite for the same
 -- email. Returns whether the email already has an account, so the server can
--- choose between Supabase's invite email and a plain email with the link.
+-- word the email, and the one-time secret for the link (returned only here).
 create or replace function public.create_staff_invite(
   p_email     text,
   p_role      public.staff_role,
   p_event_ids uuid[] default '{}',
   p_stations  text[] default '{}'
 )
-returns table (invite_id uuid, email text, expires_at timestamptz, has_account boolean)
+returns table (invite_id uuid, email text, expires_at timestamptz, has_account boolean, token text)
 language plpgsql
 security definer
 set search_path = ''
@@ -222,6 +225,7 @@ declare
   v_stations text[] := coalesce(p_stations, '{}');
   v_invite public.staff_invites;
   v_has_account boolean;
+  v_token text := encode(extensions.gen_random_bytes(24), 'hex');
 begin
   perform private.require_user();
   if not public.is_super_admin() then
@@ -260,8 +264,9 @@ begin
   update public.staff_invites si set revoked_at = now()
   where si.email = v_email and si.accepted_at is null and si.revoked_at is null;
 
-  insert into public.staff_invites (email, staff_role, event_ids, stations, invited_by)
-  values (v_email, p_role, v_events, v_stations, auth.uid())
+  insert into public.staff_invites (email, staff_role, event_ids, stations, invited_by, token_hash)
+  values (v_email, p_role, v_events, v_stations, auth.uid(),
+          encode(extensions.digest(v_token, 'sha256'), 'hex'))
   returning * into v_invite;
 
   v_has_account := exists (select 1 from auth.users u where lower(u.email) = v_email);
@@ -270,7 +275,7 @@ begin
     jsonb_build_object('email', v_email, 'role', p_role, 'event_ids', to_jsonb(v_events),
                        'stations', to_jsonb(v_stations)));
 
-  return query select v_invite.id, v_invite.email, v_invite.expires_at, v_has_account;
+  return query select v_invite.id, v_invite.email, v_invite.expires_at, v_has_account, v_token;
 end;
 $$;
 
