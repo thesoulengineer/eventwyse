@@ -50,7 +50,7 @@ Boards: the whole left side of the canvas (Attendee 1–5) plus Style.
   - The Sabbath column is a 56px blue strip.
 - **Registration flow:** steps 1–3 live in the app; step 4 calls `hold_seat` with everything at once. Pre-fill step 1 from the profile. File answers upload to `answers/{event_id}/{user_id}/…` during step 2.
 - **WhatsApp:** Meta Cloud API with an authentication template.
-  - v2 has **no** phone verification: `profiles.whatsapp` and `registrations.whatsapp` are plain numbers, and nothing blocks duplicates. (The hosted hotfix's `mark_phone_verified` is removed in slice 0.)
+  - v2 has **no** phone verification: `profiles.whatsapp` and `registrations.whatsapp` are plain numbers, and nothing blocks duplicates. (The hosted hotfix's `mark_phone_verified` was removed in slice 0.)
   - Add a private codes table with hashed codes, `profiles.whatsapp_verified_at`, and Edge Functions `send-phone-code` and `verify-phone-code`. The second sets the verification through a service-role-only function.
   - Then turn duplicate blocking back on in `hold_seat` for verified numbers only, and the Overview "duplicate numbers" row.
   - Add a `whatsapp` channel to `enqueue_message`; templates already have a `channel`.

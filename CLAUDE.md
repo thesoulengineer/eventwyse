@@ -8,7 +8,7 @@ One operator (Sedibeng Studios) runs events for organisers. Attendees register, 
 
 - The database (v2) is built and tested in this repo: `supabase/migrations/20261208000001`–`…017`, pgTAP tests in `supabase/tests/`, seed in `supabase/seed.sql`. It already covers phases, the audit log, staff assignments, event questions, add-ons, payments, transport, beds, scanning and the help desk.
 - There is no frontend yet.
-- The hosted project is still on v1 plus two hotfixes. **Slice 0** (in `01-foundation.md`) brings it up to v2. Don't link, push to or change the hosted project without Katlego's go-ahead.
+- The hosted project is on v2 (migrations 01–17) since 9 Dec 2026 (slice 0, done). It has no events yet. Build and test against the local stack; push new migrations to the hosted project only after `supabase db reset` and `supabase test db` pass locally, and only with Katlego's go-ahead.
 
 ## Stack
 

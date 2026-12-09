@@ -1,45 +1,14 @@
-# Slice 0 — Bring the hosted project up to v2
+# Slice 0 — Bring the hosted project up to v2 (done)
 
-Do this once, before slice 1, **only with Katlego's go-ahead**. Until then, every slice runs against the local stack.
+Done on 9 Dec 2026 (commit `172d5bd`). The hosted project (`vsnrvvjyapbkkojcxdam`) was on v1 plus two hotfixes applied straight to it (`20261209043150_schema_fixes`, `20261209043919_phone_optional_for_now`), with no events or registrations.
 
-What the hosted project (`vsnrvvjyapbkkojcxdam`) holds, checked on 9 Dec 2026:
-- Migrations 01–08 (v1) plus two hotfixes that aren't in this repo: `20261209043150_schema_fixes` and `20261209043919_phone_optional_for_now`.
-- One user: Katlego, `role = admin`, with a verified TOTP factor. Their id matches the one migration 09 promotes to `super_admin`.
-- No events, registrations, payments or scans. Moving to v2 loses no data.
+- Migration 09 now starts by dropping the hotfixes' objects with `if exists`, so it does nothing extra on a fresh database.
+- The two hotfixes were marked reverted in the migration history, and 09–17 were pushed.
+- Verified before the push by replaying the hosted state locally: the schema matched a clean v2 build and all 215 tests passed.
 
-Migration 09 can't run as it stands, because the hotfixes created objects that v2 creates again in a different shape: `payments`, `payment_items`, the `payment_totals` view, `scans` (the renamed `check_ins`), the enums `payment_status` (`pending/paid/void`) and `scan_kind` (`gate/meal/bus`), a 3-argument `approve_registration`, `import_scans`, `mark_phone_verified`, `profiles.phone_verified_at` and its trigger, `registrations.ref` with its sequence and function, `private.open_payment` and `private.has_mfa`.
+State after the push: migrations 01–17; Katlego is `super_admin` with a verified authenticator; cron jobs `expire-overdue-registrations`, `payment-reminders`, `bus-details` and `purge-audit-log`; buckets `pop`, `answers` and `event-media`; no events.
 
-Steps:
-1. Add these drops to the **top of migration 09**, before its own teardown. On a fresh local database they do nothing, because v1 never created these objects.
-   ```sql
-   -- Objects from the hosted-only hotfixes (20261209043150, 20261209043919).
-   drop view if exists public.payment_totals;
-   drop table if exists public.payment_items;
-   drop table if exists public.payment_proofs;
-   drop table if exists public.payments;
-   drop table if exists public.scans;
-   drop type if exists public.scan_kind;
-   drop type if exists public.payment_status;
-   drop function if exists public.approve_registration(uuid, boolean, text);
-   drop function if exists public.import_scans(uuid, jsonb);
-   drop function if exists public.mark_phone_verified(uuid, text);
-   drop trigger if exists profiles_reset_phone_verification on public.profiles;
-   drop function if exists private.reset_phone_verification();
-   alter table public.profiles drop column if exists phone_verified_at;
-   alter table public.registrations drop column if exists ref;
-   drop function if exists private.open_payment(uuid);
-   drop function if exists private.next_registration_ref();
-   drop sequence if exists public.registration_ref_seq;
-   drop function if exists private.has_mfa();
-   ```
-2. Locally: `supabase db reset` and `supabase test db`. Everything must still pass.
-3. Re-check the hosted objects against the list above (`supabase db diff --linked`, or the Supabase MCP `execute_sql` with read-only queries). If anything else has appeared, stop and ask.
-4. Take a backup, or rehearse on a Supabase branch first.
-5. Mark the two hotfixes as not applied in the migration history: `supabase migration repair --status reverted 20261209043150 20261209043919`. This changes only the history table, not the schema.
-6. `supabase db push --include-all` applies 09–17.
-7. Check: Katlego's profile has `staff_role = 'super_admin'`; `select public.is_super_admin()` is true in an aal2 session; `cron.job` lists the four v2 jobs; the `pop`, `answers` and `event-media` buckets exist.
-
-The hotfixes' behaviour is already in v2 in another form: MFA-only staff rights, payments with line items, gate/meal/bus scans, and phone numbers that never block anyone. v2 has no phone verification at all; WhatsApp verification comes back in slice 6.
+The hotfixes' behaviour lives on in v2 in another form: MFA-only staff rights, payments with line items, gate/meal/bus scans, and phone numbers that never block anyone. v2 has no phone verification at all; WhatsApp verification comes back in slice 6. The hotfix files are in `hosted-hotfixes/` for reference.
 
 # Slice 1 — Foundation: sign-in, invites, workspace
 
