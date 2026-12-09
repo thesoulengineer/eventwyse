@@ -7,8 +7,8 @@ One operator (Sedibeng Studios) runs events for organisers. Attendees register, 
 ## Where things stand
 
 - The database (v2) is built and tested in this repo: `supabase/migrations/20261208000001`–`…017`, pgTAP tests in `supabase/tests/`, seed in `supabase/seed.sql`. It already covers phases, the audit log, staff assignments, event questions, add-ons, payments, transport, beds, scanning and the help desk.
-- Slice 1 (sign-in, invites, Organisers, Audit log) is built: Next.js app in `src/`, migration `20261209000001`, Playwright in `e2e/`. That migration is local only until Katlego's go-ahead.
-- The hosted project is on v2 (migrations 01–17) since 9 Dec 2026 (slice 0, done). It has no events yet. Build and test against the local stack; push new migrations to the hosted project only after `supabase db reset` and `supabase test db` pass locally, and only with Katlego's go-ahead.
+- Slice 1 (sign-in, invites, Organisers, Audit log) is built: Next.js app in `src/`, migration `20261209000001`, Playwright in `e2e/`. That migration is on the hosted project since 9 Dec 2026. Left: Resend (sender domain, API key, Supabase Auth SMTP) and a Vercel project.
+- The hosted project is on v2 (migrations 01–17, slice 0) plus `20261209000001` (slice 1), all since 9 Dec 2026. It has no events yet. Build and test against the local stack; push new migrations to the hosted project only after `supabase db reset` and `supabase test db` pass locally, and only with Katlego's go-ahead.
 
 ## Stack
 

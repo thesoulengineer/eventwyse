@@ -2,7 +2,7 @@
 
 The source of truth is **this repository's migrations**: `supabase/migrations/20261208000001`–`…017`. Files 01–08 are v1. Migration 09 tears down the v1 workflow tables, and 10–17 build v2.
 
-> **The hosted project is on v2.** `vsnrvvjyapbkkojcxdam` ("EventWyse") has migrations 01–17 since 9 Dec 2026 (slice 0). Two earlier hotfixes applied straight to it are gone: migration 09 drops their objects, and they're kept for reference in `hosted-hotfixes/`. Build and test against the local stack first (`supabase start`, `supabase db reset`).
+> **The hosted project is on v2.** `vsnrvvjyapbkkojcxdam` ("EventWyse") has migrations 01–17 (slice 0) and `20261209000001` (slice 1) since 9 Dec 2026. Two earlier hotfixes applied straight to it are gone: migration 09 drops their objects, and they're kept for reference in `hosted-hotfixes/`. Build and test against the local stack first (`supabase start`, `supabase db reset`).
 
 Generated types: `supabase gen types typescript --local > src/types/supabase.ts`.
 
