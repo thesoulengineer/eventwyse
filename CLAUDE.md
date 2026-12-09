@@ -1,0 +1,45 @@
+# Sedibeng Events — event registration and ticketing
+
+One operator (Sedibeng Studios) runs events for organisers. Attendees register, pay by bank transfer and upload a proof of payment (PoP). Staff review proofs, confirm registrations and issue tickets with a barcode. Add-ons (meals, beds, bus seats) are paid extras. On event day, volunteers scan tickets at the gate, meals and buses.
+
+**We are building the admin side first.** Read `docs/handoff/00-overview.md`, then `docs/handoff/db-contract.md`, then the spec for the slice you are on.
+
+## Where things stand
+
+- The database (v2) is built and tested in this repo: `supabase/migrations/20261208000001`–`…017`, pgTAP tests in `supabase/tests/`, seed in `supabase/seed.sql`. It already covers phases, the audit log, staff assignments, event questions, add-ons, payments, transport, beds, scanning and the help desk.
+- There is no frontend yet.
+- The hosted project is still on v1 plus two hotfixes. **Slice 0** (in `01-foundation.md`) brings it up to v2. Don't link, push to or change the hosted project without Katlego's go-ahead.
+
+## Stack
+
+- Next.js (App Router) + TypeScript, one app:
+  - `/` attendee pages (built later; a bare test form is enough until then)
+  - `/admin` staff (super admin, organiser)
+  - `/scan` volunteer stations (later slice)
+- Supabase (project ref `vsnrvvjyapbkkojcxdam`, "EventWyse", eu-west-1): Postgres, Auth (email + password, TOTP MFA for staff), Storage, pg_cron
+- `@supabase/ssr` for auth cookies; generated types: `supabase gen types typescript --local > src/types/supabase.ts`
+- UI: shadcn/ui, preset **buFywKm** (Lyra style, neutral base, Inter, radius 0.375rem, Lucide icons, Radix), Tailwind
+- Forms: react-hook-form + zod. Tables: TanStack Table.
+- Email: Resend + React Email. Also set Supabase Auth's SMTP to Resend.
+- Hosting: Vercel
+
+## Rules that matter
+
+1. **Workflow changes go through database functions (RPCs).** Registrations, answers, payments, proofs, seats, beds, scans, help-desk cases, the message queue and the audit log are read-only for the app: change them with `hold_seat`, `submit_pop`, `review_pop`, `approve_registration`, `cancel_registration`, `request_add_on_change`, `set_event_phase`, `set_staff_role`, `pick_seat`, `scan`, etc.
+   **Setup tables may be written directly** where RLS allows it: `events`, `event_staff`, `event_questions`, meal and accommodation tables (super admins), `buses`, `bus_held_seats` and `message_templates` (managers). The full list is in `db-contract.md`.
+   If a screen needs a write that neither allows, add a migration with a new `security definer` function that checks permissions itself (pattern in `db-contract.md`).
+2. **Schema changes go through migration files** in `supabase/migrations/`, never the dashboard. Name them `YYYYMMDDHHMMSS_snake_case.sql`, later than the last file in the folder. Every new table: enable RLS, `revoke all ... from anon, authenticated`, grant only what's needed. Every new function: `set search_path = ''`, revoke from `public, anon`, and grant to `authenticated` only if the app calls it. Adding an enum value (`alter type … add value`) goes in a migration of its own.
+3. **Staff rights need an MFA session.** `is_super_admin()`, `can_manage_event()` and `can_scan_event()` return false unless the JWT has `aal = 'aal2'`. After password sign-in, a staff user must complete the TOTP challenge before any admin data loads. Admin routes must check `supabase.auth.mfa.getAuthenticatorAssuranceLevel()` and send `aal1` sessions to the code step. Use `my_staff_role()` (works without MFA) to tell staff from attendees at sign-in.
+4. **Database errors are codes.** Functions raise exceptions whose message is a code (`REASON_REQUIRED`, `EVENT_FULL`, …) with a human `detail`. Map codes to UI copy in one place (`src/lib/errors.ts`). The table is in `db-contract.md`.
+5. **The design canvas is the visual spec.** Link: https://claude.ai/artifact/9UiJGD571Uya1aRK7SKGgb. Each screen in these specs names its board. Match layout, copy and states; use shadcn components rather than copying the mockup's inline styles. Where a board and the database disagree, the specs say which wins.
+6. **Placeholders** in the mockups (`[DATES]`, `[VENUE]`, `P[PRICE]`, `[CHURCH]`) are real data fields, not copy.
+7. **Admin is plain and functional.** The expressive neo-brutalist style belongs to the attendee pages only. Never mix them.
+8. **Names differ between the UI and the database.** Volunteer = `checkin`. Super admin = `super_admin`. Ticket barcode = `registrations.ticket_token`. "Time to pay" = `time_to_pay_hours`. Bus scanning = scan kind `board`. A REG code (`REG-0417`) is unique only within its event.
+
+## Working style
+
+- One slice at a time. Each slice spec ends with "Done when". Don't start the next slice until those pass.
+- Before each slice, list the migrations it needs (each spec has a "Database work" section, split into "already built" and "to build"), write them, run `supabase db reset` and `supabase test db` locally, then build the screens.
+- Write pgTAP tests for new functions (`supabase/tests/*.sql`) and a Playwright test for each slice's main flow.
+- Ask before changing an existing database function's signature: other screens call it. The specs name the changes already agreed.
+- Money is BWP, shown as `P1,250.00`. Dates are shown in Africa/Gaborone time.

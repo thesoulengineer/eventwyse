@@ -4,6 +4,8 @@ Event registration and ticketing platform for **Sedibeng Studios** (Gaborone, Bo
 
 A single operator runs the platform: admins create events and assign organisers to them, and attendees register.
 
+> **Building the app?** Start with `CLAUDE.md` and `docs/handoff/`. The schema described below is v1; v2 (migrations 09–17) replaced much of it, and `docs/handoff/db-contract.md` describes the current schema.
+
 - **Stack:** Next.js frontend, Supabase (Postgres + Auth + Storage), Resend for email.
 - **Payments:** there's no payment gateway. Attendees upload a proof of payment (PoP), an organiser reviews it, and approval issues a ticket.
 - **Check-in:** offline, in a separate desktop app. Supabase exports the roster before the event and imports check-ins after it.
