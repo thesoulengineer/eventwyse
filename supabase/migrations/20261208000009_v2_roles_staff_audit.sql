@@ -46,12 +46,35 @@ drop function if exists private.can_upload_pop(text);
 drop function if exists private.can_read_pop(text);
 drop function if exists private.pop_path_registration(text);
 
+-- Objects from two migrations applied straight to the hosted project on
+-- 2026-12-09 (20261209043150 schema_fixes, 20261209043919 phone_optional_for_now),
+-- built on v1 and superseded by v2. They never existed locally, hence "if exists".
+drop function if exists public.approve_registration(uuid, boolean, text);
+drop function if exists public.import_scans(uuid, jsonb);
+drop function if exists public.mark_phone_verified(uuid, text);
+drop function if exists private.open_payment(uuid);
+drop function if exists private.has_mfa();
+drop view if exists public.payment_totals;
+drop table if exists public.scans;
+drop table if exists public.payment_items;
+alter table if exists public.payment_proofs drop column if exists payment_id;
+drop table if exists public.payments;
+drop type if exists public.payment_status;
+drop type if exists public.scan_kind;
+drop trigger if exists profiles_reset_phone_verification on public.profiles;
+drop function if exists private.reset_phone_verification();
+alter table public.profiles
+  drop constraint if exists profiles_dob_sane,
+  drop column if exists phone_verified_at;
+
 drop table if exists public.check_ins;
 drop table if exists public.tickets;
 drop table if exists public.payment_proofs;
 drop table if exists public.bus_seats;
 drop table if exists public.registration_events;
 drop table if exists public.registrations;
+drop function if exists private.next_registration_ref();
+drop sequence if exists public.registration_ref_seq;
 
 -- event_organisers is replaced by event_staff; the v1 role helpers go with it
 -- (their policies on events/profiles are dropped by cascade and recreated in 16).
