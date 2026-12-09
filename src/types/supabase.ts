@@ -23,59 +23,227 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "bus_seats": {
+            "accommodation_blocks": {
                   Row: {
-                    "bus_label": string,"created_at": string,"event_id": string,"id": string,"registration_id": string | null,"seat_no": number,"updated_at": string
+                    "capacity": number,"created_at": string,"gender": Database["public"]['Enums']["gender"] | null,"id": string,"name": string,"option_id": string,"sort_order": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bus_label": string,"created_at"?: string,"event_id": string,"id"?: string,"registration_id"?: string | null,"seat_no": number,"updated_at"?: string
+                    "capacity": number,"created_at"?: string,"gender"?: Database["public"]['Enums']["gender"] | null,"id"?: string,"name": string,"option_id": string,"sort_order"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "bus_label"?: string,"created_at"?: string,"event_id"?: string,"id"?: string,"registration_id"?: string | null,"seat_no"?: number,"updated_at"?: string
+                    "capacity"?: number,"created_at"?: string,"gender"?: Database["public"]['Enums']["gender"] | null,"id"?: string,"name"?: string,"option_id"?: string,"sort_order"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "bus_seats_event_id_fkey"
+      foreignKeyName: "accommodation_blocks_option_id_fkey"
+      columns: ["option_id"]
+isOneToOne: false
+      referencedRelation: "accommodation_options"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"accommodation_options": {
+                  Row: {
+                    "capacity": number | null,"created_at": string,"event_id": string,"gender_rule": Database["public"]['Enums']["gender_rule"],"id": string,"name": string,"price": number,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "capacity"?: number | null,"created_at"?: string,"event_id": string,"gender_rule"?: Database["public"]['Enums']["gender_rule"],"id"?: string,"name": string,"price"?: number,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "capacity"?: number | null,"created_at"?: string,"event_id"?: string,"gender_rule"?: Database["public"]['Enums']["gender_rule"],"id"?: string,"name"?: string,"price"?: number,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "accommodation_options_event_id_fkey"
       columns: ["event_id"]
 isOneToOne: false
       referencedRelation: "events"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "bus_seats_event_id_fkey"
+      foreignKeyName: "accommodation_options_event_id_fkey"
       columns: ["event_id"]
 isOneToOne: false
       referencedRelation: "public_events"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"answers": {
+                  Row: {
+                    "question_id": string,"registration_id": string,"value": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "question_id": string,"registration_id": string,"value": NonNullable<Json>
+                  }
+                  Update: {
+                    "question_id"?: string,"registration_id"?: string,"value"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "answers_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "event_questions"
+      referencedColumns: ["id"]
     },{
-      foreignKeyName: "bus_seats_registration_id_fkey"
+      foreignKeyName: "answers_registration_fk"
+      columns: ["registration_id"]
+isOneToOne: false
+      referencedRelation: "pop_review_queue"
+      referencedColumns: ["registration_id"]
+    },{
+      foreignKeyName: "answers_registration_fk"
       columns: ["registration_id"]
 isOneToOne: false
       referencedRelation: "registrations"
       referencedColumns: ["id"]
     }
                   ]
-                },"check_ins": {
+                },"audit_log": {
                   Row: {
-                    "device_id": string | null,"id": string,"imported_at": string,"scanned_at": string,"ticket_id": string
+                    "action": string,"actor_id": string | null,"at": string,"details": NonNullable<Json>,"event_id": string | null,"id": number,"target_id": string | null,"target_type": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "device_id"?: string | null,"id"?: string,"imported_at"?: string,"scanned_at": string,"ticket_id": string
+                    "action": string,"actor_id"?: string | null,"at"?: string,"details"?: NonNullable<Json>,"event_id"?: string | null,"id"?: never,"target_id"?: string | null,"target_type"?: string | null
                   }
                   Update: {
-                    "device_id"?: string | null,"id"?: string,"imported_at"?: string,"scanned_at"?: string,"ticket_id"?: string
+                    "action"?: string,"actor_id"?: string | null,"at"?: string,"details"?: NonNullable<Json>,"event_id"?: string | null,"id"?: never,"target_id"?: string | null,"target_type"?: string | null
                   }
                   Relationships: [
                     {
-      foreignKeyName: "check_ins_ticket_id_fkey"
-      columns: ["ticket_id"]
-isOneToOne: true
-      referencedRelation: "tickets"
+      foreignKeyName: "audit_log_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "audit_log_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "audit_log_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "public_events"
       referencedColumns: ["id"]
     }
                   ]
-                },"event_organisers": {
+                },"bed_assignments": {
+                  Row: {
+                    "assigned_at": string,"assigned_by": string | null,"bed_number": number,"block_id": string,"registration_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assigned_at"?: string,"assigned_by"?: string | null,"bed_number": number,"block_id": string,"registration_id": string
+                  }
+                  Update: {
+                    "assigned_at"?: string,"assigned_by"?: string | null,"bed_number"?: number,"block_id"?: string,"registration_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bed_assignments_assigned_by_fkey"
+      columns: ["assigned_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bed_assignments_block_id_fkey"
+      columns: ["block_id"]
+isOneToOne: false
+      referencedRelation: "accommodation_blocks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bed_assignments_registration_id_fkey"
+      columns: ["registration_id"]
+isOneToOne: true
+      referencedRelation: "pop_review_queue"
+      referencedColumns: ["registration_id"]
+    },{
+      foreignKeyName: "bed_assignments_registration_id_fkey"
+      columns: ["registration_id"]
+isOneToOne: true
+      referencedRelation: "registrations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bus_held_seats": {
+                  Row: {
+                    "bus_id": string,"created_at": string,"note": string | null,"seat_number": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bus_id": string,"created_at"?: string,"note"?: string | null,"seat_number": number
+                  }
+                  Update: {
+                    "bus_id"?: string,"created_at"?: string,"note"?: string | null,"seat_number"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bus_held_seats_bus_id_fkey"
+      columns: ["bus_id"]
+isOneToOne: false
+      referencedRelation: "buses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"buses": {
+                  Row: {
+                    "conductor_name": string | null,"conductor_phone": string | null,"created_at": string,"departs_at": string | null,"event_id": string,"id": string,"name": string,"pickup_point": string | null,"plate": string | null,"rows": number,"seat_count": number | null,"seats_left": number,"seats_right": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conductor_name"?: string | null,"conductor_phone"?: string | null,"created_at"?: string,"departs_at"?: string | null,"event_id": string,"id"?: string,"name": string,"pickup_point"?: string | null,"plate"?: string | null,"rows": number,"seat_count"?: never,"seats_left": number,"seats_right": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "conductor_name"?: string | null,"conductor_phone"?: string | null,"created_at"?: string,"departs_at"?: string | null,"event_id"?: string,"id"?: string,"name"?: string,"pickup_point"?: string | null,"plate"?: string | null,"rows"?: number,"seat_count"?: never,"seats_left"?: number,"seats_right"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "buses_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "buses_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "public_events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_questions": {
+                  Row: {
+                    "created_at": string,"event_id": string,"help_text": string | null,"id": string,"is_dietary": boolean,"label": string,"options": Json | null,"required": boolean,"show_if": Json | null,"sort_order": number,"type": Database["public"]['Enums']["question_type"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"help_text"?: string | null,"id"?: string,"is_dietary"?: boolean,"label": string,"options"?: Json | null,"required"?: boolean,"show_if"?: Json | null,"sort_order"?: number,"type": Database["public"]['Enums']["question_type"],"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"help_text"?: string | null,"id"?: string,"is_dietary"?: boolean,"label"?: string,"options"?: Json | null,"required"?: boolean,"show_if"?: Json | null,"sort_order"?: number,"type"?: Database["public"]['Enums']["question_type"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_questions_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_questions_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "public_events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_staff": {
                   Row: {
                     "created_at": string,"event_id": string,"profile_id": string
                   }
@@ -88,19 +256,19 @@ isOneToOne: true
                   }
                   Relationships: [
                     {
-      foreignKeyName: "event_organisers_event_id_fkey"
+      foreignKeyName: "event_staff_event_id_fkey"
       columns: ["event_id"]
 isOneToOne: false
       referencedRelation: "events"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "event_organisers_event_id_fkey"
+      foreignKeyName: "event_staff_event_id_fkey"
       columns: ["event_id"]
 isOneToOne: false
       referencedRelation: "public_events"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "event_organisers_profile_id_fkey"
+      foreignKeyName: "event_staff_profile_id_fkey"
       columns: ["profile_id"]
 isOneToOne: false
       referencedRelation: "profiles"
@@ -109,14 +277,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "capacity": number,"created_at": string,"created_by": string | null,"description": string | null,"ends_at": string | null,"has_bus_seating": boolean,"id": string,"payment_window_hours": number,"price": number,"requires_approval": boolean,"slug": string,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"title": string,"updated_at": string,"venue": string | null
+                    "add_ons_close_at": string | null,"allow_walk_ins": boolean,"bus_price": number,"capacity": number,"created_at": string,"created_by": string | null,"description": string | null,"ends_at": string | null,"id": string,"next_reg_number": number,"phase": Database["public"]['Enums']["event_phase"],"price": number,"registration_closes_at": string | null,"requires_approval": boolean,"slug": string,"starts_at": string,"time_to_pay_hours": number,"title": string,"transport_enabled": boolean,"updated_at": string,"venue": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "capacity": number,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_at"?: string | null,"has_bus_seating"?: boolean,"id"?: string,"payment_window_hours"?: number,"price"?: number,"requires_approval"?: boolean,"slug": string,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"title": string,"updated_at"?: string,"venue"?: string | null
+                    "add_ons_close_at"?: string | null,"allow_walk_ins"?: boolean,"bus_price"?: number,"capacity": number,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_at"?: string | null,"id"?: string,"next_reg_number"?: number,"phase"?: Database["public"]['Enums']["event_phase"],"price"?: number,"registration_closes_at"?: string | null,"requires_approval"?: boolean,"slug": string,"starts_at": string,"time_to_pay_hours"?: number,"title": string,"transport_enabled"?: boolean,"updated_at"?: string,"venue"?: string | null
                   }
                   Update: {
-                    "capacity"?: number,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_at"?: string | null,"has_bus_seating"?: boolean,"id"?: string,"payment_window_hours"?: number,"price"?: number,"requires_approval"?: boolean,"slug"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"updated_at"?: string,"venue"?: string | null
+                    "add_ons_close_at"?: string | null,"allow_walk_ins"?: boolean,"bus_price"?: number,"capacity"?: number,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_at"?: string | null,"id"?: string,"next_reg_number"?: number,"phase"?: Database["public"]['Enums']["event_phase"],"price"?: number,"registration_closes_at"?: string | null,"requires_approval"?: boolean,"slug"?: string,"starts_at"?: string,"time_to_pay_hours"?: number,"title"?: string,"transport_enabled"?: boolean,"updated_at"?: string,"venue"?: string | null
                   }
                   Relationships: [
                     {
@@ -127,83 +295,518 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"payment_proofs": {
+                },"gate_checkins": {
                   Row: {
-                    "decision": Database["public"]['Enums']["pop_decision"] | null,"id": string,"registration_id": string,"rejection_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"storage_path": string,"submitted_at": string
+                    "registration_id": string,"scanned_at": string,"scanner_id": string,"staff_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "decision"?: Database["public"]['Enums']["pop_decision"] | null,"id"?: string,"registration_id": string,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"storage_path": string,"submitted_at"?: string
+                    "registration_id": string,"scanned_at": string,"scanner_id": string,"staff_id"?: string | null
                   }
                   Update: {
-                    "decision"?: Database["public"]['Enums']["pop_decision"] | null,"id"?: string,"registration_id"?: string,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"storage_path"?: string,"submitted_at"?: string
+                    "registration_id"?: string,"scanned_at"?: string,"scanner_id"?: string,"staff_id"?: string | null
                   }
                   Relationships: [
                     {
-      foreignKeyName: "payment_proofs_registration_id_fkey"
+      foreignKeyName: "gate_checkins_registration_id_fkey"
+      columns: ["registration_id"]
+isOneToOne: true
+      referencedRelation: "pop_review_queue"
+      referencedColumns: ["registration_id"]
+    },{
+      foreignKeyName: "gate_checkins_registration_id_fkey"
+      columns: ["registration_id"]
+isOneToOne: true
+      referencedRelation: "registrations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gate_checkins_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"help_desk_cases": {
+                  Row: {
+                    "details": NonNullable<Json>,"event_id": string,"id": string,"kind": Database["public"]['Enums']["help_desk_kind"],"notes": string | null,"opened_at": string,"opened_by": string | null,"registration_id": string | null,"resolved_at": string | null,"resolved_by": string | null,"status": Database["public"]['Enums']["help_desk_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "details"?: NonNullable<Json>,"event_id": string,"id"?: string,"kind": Database["public"]['Enums']["help_desk_kind"],"notes"?: string | null,"opened_at"?: string,"opened_by"?: string | null,"registration_id"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["help_desk_status"]
+                  }
+                  Update: {
+                    "details"?: NonNullable<Json>,"event_id"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["help_desk_kind"],"notes"?: string | null,"opened_at"?: string,"opened_by"?: string | null,"registration_id"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["help_desk_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "help_desk_cases_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "help_desk_cases_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "public_events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "help_desk_cases_opened_by_fkey"
+      columns: ["opened_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "help_desk_cases_registration_id_fkey"
+      columns: ["registration_id"]
+isOneToOne: false
+      referencedRelation: "pop_review_queue"
+      referencedColumns: ["registration_id"]
+    },{
+      foreignKeyName: "help_desk_cases_registration_id_fkey"
       columns: ["registration_id"]
 isOneToOne: false
       referencedRelation: "registrations"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "payment_proofs_reviewed_by_fkey"
+      foreignKeyName: "help_desk_cases_resolved_by_fkey"
+      columns: ["resolved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"meal_package_slots": {
+                  Row: {
+                    "meal_slot_id": string,"package_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "meal_slot_id": string,"package_id": string
+                  }
+                  Update: {
+                    "meal_slot_id"?: string,"package_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meal_package_slots_meal_slot_id_fkey"
+      columns: ["meal_slot_id"]
+isOneToOne: false
+      referencedRelation: "meal_slots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meal_package_slots_package_id_fkey"
+      columns: ["package_id"]
+isOneToOne: false
+      referencedRelation: "meal_packages"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"meal_packages": {
+                  Row: {
+                    "created_at": string,"event_id": string,"id": string,"name": string,"price": number,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"id"?: string,"name": string,"price"?: number,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"id"?: string,"name"?: string,"price"?: number,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meal_packages_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meal_packages_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "public_events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"meal_servings": {
+                  Row: {
+                    "meal_slot_id": string,"registration_id": string,"scanner_id": string,"served_at": string,"staff_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "meal_slot_id": string,"registration_id": string,"scanner_id": string,"served_at": string,"staff_id"?: string | null
+                  }
+                  Update: {
+                    "meal_slot_id"?: string,"registration_id"?: string,"scanner_id"?: string,"served_at"?: string,"staff_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meal_servings_meal_slot_id_fkey"
+      columns: ["meal_slot_id"]
+isOneToOne: false
+      referencedRelation: "meal_slots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meal_servings_registration_id_fkey"
+      columns: ["registration_id"]
+isOneToOne: false
+      referencedRelation: "pop_review_queue"
+      referencedColumns: ["registration_id"]
+    },{
+      foreignKeyName: "meal_servings_registration_id_fkey"
+      columns: ["registration_id"]
+isOneToOne: false
+      referencedRelation: "registrations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meal_servings_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"meal_slots": {
+                  Row: {
+                    "created_at": string,"day": string,"event_id": string,"id": string,"meal": Database["public"]['Enums']["meal_type"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"day": string,"event_id": string,"id"?: string,"meal": Database["public"]['Enums']["meal_type"]
+                  }
+                  Update: {
+                    "created_at"?: string,"day"?: string,"event_id"?: string,"id"?: string,"meal"?: Database["public"]['Enums']["meal_type"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "meal_slots_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meal_slots_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "public_events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"message_queue": {
+                  Row: {
+                    "channel": Database["public"]['Enums']["message_channel"],"created_at": string,"error": string | null,"id": string,"registration_id": string,"send_after": string,"sent_at": string | null,"status": Database["public"]['Enums']["message_status"],"template_key": Database["public"]['Enums']["message_key"],"variables": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "channel": Database["public"]['Enums']["message_channel"],"created_at"?: string,"error"?: string | null,"id"?: string,"registration_id": string,"send_after"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["message_status"],"template_key": Database["public"]['Enums']["message_key"],"variables"?: NonNullable<Json>
+                  }
+                  Update: {
+                    "channel"?: Database["public"]['Enums']["message_channel"],"created_at"?: string,"error"?: string | null,"id"?: string,"registration_id"?: string,"send_after"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["message_status"],"template_key"?: Database["public"]['Enums']["message_key"],"variables"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "message_queue_registration_id_fkey"
+      columns: ["registration_id"]
+isOneToOne: false
+      referencedRelation: "pop_review_queue"
+      referencedColumns: ["registration_id"]
+    },{
+      foreignKeyName: "message_queue_registration_id_fkey"
+      columns: ["registration_id"]
+isOneToOne: false
+      referencedRelation: "registrations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"message_templates": {
+                  Row: {
+                    "auto_send": boolean,"body": string,"channel": Database["public"]['Enums']["message_channel"],"created_at": string,"event_id": string | null,"id": string,"key": Database["public"]['Enums']["message_key"],"subject": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auto_send"?: boolean,"body": string,"channel": Database["public"]['Enums']["message_channel"],"created_at"?: string,"event_id"?: string | null,"id"?: string,"key": Database["public"]['Enums']["message_key"],"subject"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "auto_send"?: boolean,"body"?: string,"channel"?: Database["public"]['Enums']["message_channel"],"created_at"?: string,"event_id"?: string | null,"id"?: string,"key"?: Database["public"]['Enums']["message_key"],"subject"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "message_templates_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "message_templates_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "public_events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payments": {
+                  Row: {
+                    "amount_due": number,"created_at": string,"due_at": string | null,"id": string,"kind": Database["public"]['Enums']["payment_kind"],"line_items": NonNullable<Json>,"method": Database["public"]['Enums']["payment_method"] | null,"reference": string,"registration_id": string,"remaining_seconds_at_submit": number | null,"reminder_queued_at": string | null,"status": Database["public"]['Enums']["payment_status"],"target_accommodation_option_id": string | null,"target_meal_package_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_due": number,"created_at"?: string,"due_at"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["payment_kind"],"line_items": NonNullable<Json>,"method"?: Database["public"]['Enums']["payment_method"] | null,"reference": string,"registration_id": string,"remaining_seconds_at_submit"?: number | null,"reminder_queued_at"?: string | null,"status"?: Database["public"]['Enums']["payment_status"],"target_accommodation_option_id"?: string | null,"target_meal_package_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_due"?: number,"created_at"?: string,"due_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["payment_kind"],"line_items"?: NonNullable<Json>,"method"?: Database["public"]['Enums']["payment_method"] | null,"reference"?: string,"registration_id"?: string,"remaining_seconds_at_submit"?: number | null,"reminder_queued_at"?: string | null,"status"?: Database["public"]['Enums']["payment_status"],"target_accommodation_option_id"?: string | null,"target_meal_package_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_registration_id_fkey"
+      columns: ["registration_id"]
+isOneToOne: false
+      referencedRelation: "pop_review_queue"
+      referencedColumns: ["registration_id"]
+    },{
+      foreignKeyName: "payments_registration_id_fkey"
+      columns: ["registration_id"]
+isOneToOne: false
+      referencedRelation: "registrations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_target_accommodation_option_id_fkey"
+      columns: ["target_accommodation_option_id"]
+isOneToOne: false
+      referencedRelation: "accommodation_options"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_target_meal_package_id_fkey"
+      columns: ["target_meal_package_id"]
+isOneToOne: false
+      referencedRelation: "meal_packages"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "created_at": string,"date_of_birth": string | null,"email": string | null,"full_name": string | null,"gender": Database["public"]['Enums']["gender"] | null,"home_church": string | null,"id": string,"staff_role": Database["public"]['Enums']["staff_role"] | null,"updated_at": string,"whatsapp": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"date_of_birth"?: string | null,"email"?: string | null,"full_name"?: string | null,"gender"?: Database["public"]['Enums']["gender"] | null,"home_church"?: string | null,"id": string,"staff_role"?: Database["public"]['Enums']["staff_role"] | null,"updated_at"?: string,"whatsapp"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"date_of_birth"?: string | null,"email"?: string | null,"full_name"?: string | null,"gender"?: Database["public"]['Enums']["gender"] | null,"home_church"?: string | null,"id"?: string,"staff_role"?: Database["public"]['Enums']["staff_role"] | null,"updated_at"?: string,"whatsapp"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"proofs": {
+                  Row: {
+                    "amount": number,"id": string,"payment_id": string,"rejection_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["proof_status"],"storage_path": string,"uploaded_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"id"?: string,"payment_id": string,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["proof_status"],"storage_path": string,"uploaded_at"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"id"?: string,"payment_id"?: string,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["proof_status"],"storage_path"?: string,"uploaded_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "proofs_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "proofs_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "pop_review_queue"
+      referencedColumns: ["payment_id"]
+    },{
+      foreignKeyName: "proofs_reviewed_by_fkey"
       columns: ["reviewed_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
-                },"profiles": {
+                },"registrations": {
                   Row: {
-                    "created_at": string,"date_of_birth": string | null,"full_name": string | null,"id": string,"phone": string | null,"role": Database["public"]['Enums']["user_role"],"updated_at": string
+                    "accommodation_option_id": string | null,"accommodation_paid": number,"bus_paid": number,"confirmed_at": string | null,"created_at": string,"date_of_birth": string,"event_id": string,"full_name": string,"gender": Database["public"]['Enums']["gender"],"home_church": string | null,"id": string,"is_walk_in": boolean,"meal_package_id": string | null,"meals_paid": number,"reg_number": number,"status": Database["public"]['Enums']["registration_status"],"ticket_token": string | null,"updated_at": string,"user_id": string | null,"wants_bus": boolean,"whatsapp": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"date_of_birth"?: string | null,"full_name"?: string | null,"id": string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
+                    "accommodation_option_id"?: string | null,"accommodation_paid"?: number,"bus_paid"?: number,"confirmed_at"?: string | null,"created_at"?: string,"date_of_birth": string,"event_id": string,"full_name": string,"gender": Database["public"]['Enums']["gender"],"home_church"?: string | null,"id"?: string,"is_walk_in"?: boolean,"meal_package_id"?: string | null,"meals_paid"?: number,"reg_number": number,"status": Database["public"]['Enums']["registration_status"],"ticket_token"?: string | null,"updated_at"?: string,"user_id"?: string | null,"wants_bus"?: boolean,"whatsapp": string
                   }
                   Update: {
-                    "created_at"?: string,"date_of_birth"?: string | null,"full_name"?: string | null,"id"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"registration_events": {
-                  Row: {
-                    "actor_id": string | null,"created_at": string,"from_status": Database["public"]['Enums']["registration_status"] | null,"id": string,"note": string | null,"registration_id": string,"to_status": Database["public"]['Enums']["registration_status"]
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "actor_id"?: string | null,"created_at"?: string,"from_status"?: Database["public"]['Enums']["registration_status"] | null,"id"?: string,"note"?: string | null,"registration_id": string,"to_status": Database["public"]['Enums']["registration_status"]
-                  }
-                  Update: {
-                    "actor_id"?: string | null,"created_at"?: string,"from_status"?: Database["public"]['Enums']["registration_status"] | null,"id"?: string,"note"?: string | null,"registration_id"?: string,"to_status"?: Database["public"]['Enums']["registration_status"]
+                    "accommodation_option_id"?: string | null,"accommodation_paid"?: number,"bus_paid"?: number,"confirmed_at"?: string | null,"created_at"?: string,"date_of_birth"?: string,"event_id"?: string,"full_name"?: string,"gender"?: Database["public"]['Enums']["gender"],"home_church"?: string | null,"id"?: string,"is_walk_in"?: boolean,"meal_package_id"?: string | null,"meals_paid"?: number,"reg_number"?: number,"status"?: Database["public"]['Enums']["registration_status"],"ticket_token"?: string | null,"updated_at"?: string,"user_id"?: string | null,"wants_bus"?: boolean,"whatsapp"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "registration_events_actor_id_fkey"
-      columns: ["actor_id"]
+      foreignKeyName: "registrations_accommodation_option_id_fkey"
+      columns: ["accommodation_option_id"]
+isOneToOne: false
+      referencedRelation: "accommodation_options"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "registrations_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "registrations_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "public_events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "registrations_meal_package_id_fkey"
+      columns: ["meal_package_id"]
+isOneToOne: false
+      referencedRelation: "meal_packages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "registrations_user_id_fkey"
+      columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"scanner_devices": {
+                  Row: {
+                    "event_id": string,"last_seen_at": string | null,"last_sync_at": string | null,"pending_scans": number,"scanner_id": string,"snapshot_at": string | null,"staff_id": string | null,"station": Database["public"]['Enums']["scan_kind"] | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"last_seen_at"?: string | null,"last_sync_at"?: string | null,"pending_scans"?: number,"scanner_id": string,"snapshot_at"?: string | null,"staff_id"?: string | null,"station"?: Database["public"]['Enums']["scan_kind"] | null
+                  }
+                  Update: {
+                    "event_id"?: string,"last_seen_at"?: string | null,"last_sync_at"?: string | null,"pending_scans"?: number,"scanner_id"?: string,"snapshot_at"?: string | null,"staff_id"?: string | null,"station"?: Database["public"]['Enums']["scan_kind"] | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "scanner_devices_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
     },{
-      foreignKeyName: "registration_events_registration_id_fkey"
+      foreignKeyName: "scanner_devices_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "public_events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scanner_devices_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"scans": {
+                  Row: {
+                    "bus_id": string | null,"event_id": string,"id": string,"kind": Database["public"]['Enums']["scan_kind"],"meal_slot_id": string | null,"registration_id": string | null,"response": NonNullable<Json>,"result": string,"scanned_at": string,"scanner_id": string,"staff_id": string | null,"synced_at": string,"token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bus_id"?: string | null,"event_id": string,"id": string,"kind": Database["public"]['Enums']["scan_kind"],"meal_slot_id"?: string | null,"registration_id"?: string | null,"response": NonNullable<Json>,"result": string,"scanned_at": string,"scanner_id": string,"staff_id"?: string | null,"synced_at"?: string,"token": string
+                  }
+                  Update: {
+                    "bus_id"?: string | null,"event_id"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["scan_kind"],"meal_slot_id"?: string | null,"registration_id"?: string | null,"response"?: NonNullable<Json>,"result"?: string,"scanned_at"?: string,"scanner_id"?: string,"staff_id"?: string | null,"synced_at"?: string,"token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "scans_bus_id_fkey"
+      columns: ["bus_id"]
+isOneToOne: false
+      referencedRelation: "buses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scans_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scans_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "public_events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scans_meal_slot_id_fkey"
+      columns: ["meal_slot_id"]
+isOneToOne: false
+      referencedRelation: "meal_slots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scans_registration_id_fkey"
+      columns: ["registration_id"]
+isOneToOne: false
+      referencedRelation: "pop_review_queue"
+      referencedColumns: ["registration_id"]
+    },{
+      foreignKeyName: "scans_registration_id_fkey"
       columns: ["registration_id"]
 isOneToOne: false
       referencedRelation: "registrations"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scans_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
     }
                   ]
-                },"registrations": {
+                },"seat_assignments": {
                   Row: {
-                    "created_at": string,"event_id": string,"id": string,"payment_deadline": string | null,"phone": string,"remaining_seconds_at_submit": number | null,"status": Database["public"]['Enums']["registration_status"],"updated_at": string,"user_id": string
+                    "assigned_at": string,"assigned_by": string | null,"boarded_at": string | null,"boarded_scanner": string | null,"bus_id": string,"registration_id": string,"seat_number": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"event_id": string,"id"?: string,"payment_deadline"?: string | null,"phone": string,"remaining_seconds_at_submit"?: number | null,"status": Database["public"]['Enums']["registration_status"],"updated_at"?: string,"user_id": string
+                    "assigned_at"?: string,"assigned_by"?: string | null,"boarded_at"?: string | null,"boarded_scanner"?: string | null,"bus_id": string,"registration_id": string,"seat_number": number
                   }
                   Update: {
-                    "created_at"?: string,"event_id"?: string,"id"?: string,"payment_deadline"?: string | null,"phone"?: string,"remaining_seconds_at_submit"?: number | null,"status"?: Database["public"]['Enums']["registration_status"],"updated_at"?: string,"user_id"?: string
+                    "assigned_at"?: string,"assigned_by"?: string | null,"boarded_at"?: string | null,"boarded_scanner"?: string | null,"bus_id"?: string,"registration_id"?: string,"seat_number"?: number
                   }
+                  Relationships: [
+                    {
+      foreignKeyName: "seat_assignments_assigned_by_fkey"
+      columns: ["assigned_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "seat_assignments_bus_id_fkey"
+      columns: ["bus_id"]
+isOneToOne: false
+      referencedRelation: "buses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "seat_assignments_registration_id_fkey"
+      columns: ["registration_id"]
+isOneToOne: true
+      referencedRelation: "pop_review_queue"
+      referencedColumns: ["registration_id"]
+    },{
+      foreignKeyName: "seat_assignments_registration_id_fkey"
+      columns: ["registration_id"]
+isOneToOne: true
+      referencedRelation: "registrations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            "pop_review_queue": {
+                  Row: {
+                    "amount_due": number,"event_id": string,"event_title": string,"full_name": string,"kind": Database["public"]['Enums']["payment_kind"],"line_items": NonNullable<Json>,"payment_id": string,"proof_id": string,"reference": string,"reg_number": string | null,"registration_id": string,"remaining_seconds_at_submit": number | null,"storage_path": string,"uploaded_at": string,"whatsapp": string
+                  }
+                  ComputedFields: never
                   Relationships: [
                     {
       foreignKeyName: "registrations_event_id_fkey"
@@ -217,47 +820,18 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "public_events"
       referencedColumns: ["id"]
-    },{
-      foreignKeyName: "registrations_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
     }
                   ]
-                },"tickets": {
+                },"public_events": {
                   Row: {
-                    "code": string,"id": string,"issued_at": string,"registration_id": string
+                    "add_ons_close_at": string | null,"bus_price": number,"capacity": number,"description": string | null,"ends_at": string | null,"id": string,"phase": Database["public"]['Enums']["event_phase"],"price": number,"registration_closes_at": string | null,"requires_approval": boolean,"slug": string,"starts_at": string,"time_to_pay_hours": number,"title": string,"transport_enabled": boolean,"venue": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"id"?: string,"issued_at"?: string,"registration_id": string
-                  }
-                  Update: {
-                    "code"?: string,"id"?: string,"issued_at"?: string,"registration_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "tickets_registration_id_fkey"
-      columns: ["registration_id"]
-isOneToOne: true
-      referencedRelation: "registrations"
-      referencedColumns: ["id"]
-    }
-                  ]
-                }
-          }
-          Views: {
-            "public_events": {
-                  Row: {
-                    "capacity": number,"description": string | null,"ends_at": string | null,"has_bus_seating": boolean,"id": string,"payment_window_hours": number,"price": number,"requires_approval": boolean,"slug": string,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"title": string,"venue": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                           "capacity"?: number | null,"description"?: string | null,"ends_at"?: string | null,"has_bus_seating"?: boolean | null,"id"?: string | null,"payment_window_hours"?: number | null,"price"?: number | null,"requires_approval"?: boolean | null,"slug"?: string | null,"starts_at"?: string | null,"status"?: Database["public"]['Enums']["event_status"] | null,"title"?: string | null,"venue"?: string | null
+                           "add_ons_close_at"?: string | null,"bus_price"?: number | null,"capacity"?: number | null,"description"?: string | null,"ends_at"?: string | null,"id"?: string | null,"phase"?: Database["public"]['Enums']["event_phase"] | null,"price"?: number | null,"registration_closes_at"?: string | null,"requires_approval"?: boolean | null,"slug"?: string | null,"starts_at"?: string | null,"time_to_pay_hours"?: number | null,"title"?: string | null,"transport_enabled"?: boolean | null,"venue"?: string | null
                          }
                         Update: {
-                           "capacity"?: number | null,"description"?: string | null,"ends_at"?: string | null,"has_bus_seating"?: boolean | null,"id"?: string | null,"payment_window_hours"?: number | null,"price"?: number | null,"requires_approval"?: boolean | null,"slug"?: string | null,"starts_at"?: string | null,"status"?: Database["public"]['Enums']["event_status"] | null,"title"?: string | null,"venue"?: string | null
+                           "add_ons_close_at"?: string | null,"bus_price"?: number | null,"capacity"?: number | null,"description"?: string | null,"ends_at"?: string | null,"id"?: string | null,"phase"?: Database["public"]['Enums']["event_phase"] | null,"price"?: number | null,"registration_closes_at"?: string | null,"requires_approval"?: boolean | null,"slug"?: string | null,"starts_at"?: string | null,"time_to_pay_hours"?: number | null,"title"?: string | null,"transport_enabled"?: boolean | null,"venue"?: string | null
                          }
                         Relationships: [
                     
@@ -265,17 +839,34 @@ isOneToOne: true
                 }
           }
           Functions: {
-            "approve_registration":
+            "accommodation_availability":
+{ Args: { "p_event_id": string }; Returns: {
+              "gender_rule": Database["public"]['Enums']["gender_rule"],"name": string,"option_id": string,"places_left": number,"price": number
+            }[]
+                           },
+"approve_registration":
 { Args: { "p_approve": boolean,"p_registration_id": string }; Returns: {
-              "created_at": string,
+              "accommodation_option_id": string | null,
+"accommodation_paid": number,
+"bus_paid": number,
+"confirmed_at": string | null,
+"created_at": string,
+"date_of_birth": string,
 "event_id": string,
+"full_name": string,
+"gender": Database["public"]['Enums']["gender"],
+"home_church": string | null,
 "id": string,
-"payment_deadline": string | null,
-"phone": string,
-"remaining_seconds_at_submit": number | null,
+"is_walk_in": boolean,
+"meal_package_id": string | null,
+"meals_paid": number,
+"reg_number": number,
 "status": Database["public"]['Enums']["registration_status"],
+"ticket_token": string | null,
 "updated_at": string,
-"user_id": string
+"user_id": string | null,
+"wants_bus": boolean,
+"whatsapp": string
             }
                           SetofOptions: {
         from: "*"
@@ -283,41 +874,67 @@ isOneToOne: true
         isOneToOne: true
         isSetofReturn: false
       } },
-"assign_bus_seat":
-{ Args: { "p_bus_label": string,"p_registration_id": string,"p_seat_no": number }; Returns: {
-              "bus_label": string,
-"created_at": string,
-"event_id": string,
-"id": string,
-"registration_id": string | null,
-"seat_no": number,
-"updated_at": string
+"assign_bed":
+{ Args: { "p_bed_number": number,"p_block_id": string,"p_registration_id": string }; Returns: {
+              "assigned_at": string,
+"assigned_by": string | null,
+"bed_number": number,
+"block_id": string,
+"registration_id": string
             }
                           SetofOptions: {
         from: "*"
-        to: "bus_seats"
+        to: "bed_assignments"
         isOneToOne: true
         isSetofReturn: false
       } },
-"available_bus_seats":
+"auto_assign_beds":
+{ Args: { "p_event_id": string }; Returns: number
+                           },
+"beds_waiting":
 { Args: { "p_event_id": string }; Returns: {
-              "bus_label": string,"seat_no": number
+              "accommodation": string,"confirmed_at": string,"full_name": string,"gender": Database["public"]['Enums']["gender"],"reg_number": string,"registration_id": string
+            }[]
+                           },
+"bus_manifest":
+{ Args: { "p_bus_id": string }; Returns: {
+              "boarded_at": string,"full_name": string,"reg_number": string,"seat_number": number,"whatsapp": string
+            }[]
+                           },
+"bus_seat_map":
+{ Args: { "p_bus_id": string }; Returns: {
+              "seat_number": number,"state": string
             }[]
                            },
 "can_manage_event":
 { Args: { "p_event_id": string }; Returns: boolean
                            },
+"can_scan_event":
+{ Args: { "p_event_id": string }; Returns: boolean
+                           },
 "cancel_registration":
 { Args: { "p_registration_id": string }; Returns: {
-              "created_at": string,
+              "accommodation_option_id": string | null,
+"accommodation_paid": number,
+"bus_paid": number,
+"confirmed_at": string | null,
+"created_at": string,
+"date_of_birth": string,
 "event_id": string,
+"full_name": string,
+"gender": Database["public"]['Enums']["gender"],
+"home_church": string | null,
 "id": string,
-"payment_deadline": string | null,
-"phone": string,
-"remaining_seconds_at_submit": number | null,
+"is_walk_in": boolean,
+"meal_package_id": string | null,
+"meals_paid": number,
+"reg_number": number,
 "status": Database["public"]['Enums']["registration_status"],
+"ticket_token": string | null,
 "updated_at": string,
-"user_id": string
+"user_id": string | null,
+"wants_bus": boolean,
+"whatsapp": string
             }
                           SetofOptions: {
         from: "*"
@@ -325,8 +942,14 @@ isOneToOne: true
         isOneToOne: true
         isSetofReturn: false
       } },
-"create_bus_seats":
-{ Args: { "p_bus_label": string,"p_event_id": string,"p_seat_count": number }; Returns: number
+"enqueue_bus_details":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"enqueue_payment_reminders":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"event_day_overview":
+{ Args: { "p_event_id": string }; Returns: Json
                            },
 "event_spots_remaining":
 { Args: { "p_event_id": string }; Returns: number
@@ -334,71 +957,287 @@ isOneToOne: true
 "expire_overdue":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
-"export_roster":
+"export_registrations":
 { Args: { "p_event_id": string }; Returns: {
-              "attendee_name": string,"bus_label": string,"phone": string,"registration_id": string,"seat_no": number,"ticket_code": string
+              "accommodation": string,"amount_paid": number,"answers": Json,"bed": string,"bus": boolean,"date_of_birth": string,"email": string,"full_name": string,"gender": Database["public"]['Enums']["gender"],"home_church": string,"meal_package": string,"reg_number": string,"registered_at": string,"status": Database["public"]['Enums']["registration_status"],"walk_in": boolean,"whatsapp": string
             }[]
                            },
-"import_check_ins":
-{ Args: { "p_event_id": string,"p_rows": Json }; Returns: Json
-                           },
-"is_admin":
+"has_mfa":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
-"is_event_organiser":
-{ Args: { "p_event_id": string }; Returns: boolean
+"help_desk_find":
+{ Args: { "p_event_id": string,"p_query": string }; Returns: {
+              "amount_open": number,"bed": string,"bus": string,"checked_in_at": string,"full_name": string,"meal_package": string,"reg_number": string,"registration_id": string,"status": Database["public"]['Enums']["registration_status"],"whatsapp": string
+            }[]
+                           },
+"help_desk_log_case":
+{ Args: { "p_event_id": string,"p_kind": Database["public"]['Enums']["help_desk_kind"],"p_notes"?: string,"p_registration_id"?: string,"p_resolved"?: boolean }; Returns: {
+              "details": NonNullable<Json>,
+"event_id": string,
+"id": string,
+"kind": Database["public"]['Enums']["help_desk_kind"],
+"notes": string | null,
+"opened_at": string,
+"opened_by": string | null,
+"registration_id": string | null,
+"resolved_at": string | null,
+"resolved_by": string | null,
+"status": Database["public"]['Enums']["help_desk_status"]
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "help_desk_cases"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"help_desk_resolve_case":
+{ Args: { "p_case_id": string,"p_notes"?: string }; Returns: {
+              "details": NonNullable<Json>,
+"event_id": string,
+"id": string,
+"kind": Database["public"]['Enums']["help_desk_kind"],
+"notes": string | null,
+"opened_at": string,
+"opened_by": string | null,
+"registration_id": string | null,
+"resolved_at": string | null,
+"resolved_by": string | null,
+"status": Database["public"]['Enums']["help_desk_status"]
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "help_desk_cases"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"help_desk_take_payment":
+{ Args: { "p_notes"?: string,"p_registration_id": string }; Returns: {
+              "accommodation_option_id": string | null,
+"accommodation_paid": number,
+"bus_paid": number,
+"confirmed_at": string | null,
+"created_at": string,
+"date_of_birth": string,
+"event_id": string,
+"full_name": string,
+"gender": Database["public"]['Enums']["gender"],
+"home_church": string | null,
+"id": string,
+"is_walk_in": boolean,
+"meal_package_id": string | null,
+"meals_paid": number,
+"reg_number": number,
+"status": Database["public"]['Enums']["registration_status"],
+"ticket_token": string | null,
+"updated_at": string,
+"user_id": string | null,
+"wants_bus": boolean,
+"whatsapp": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "registrations"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"help_desk_walk_in":
+{ Args: { "p_accommodation_option_id"?: string,"p_answers"?: Json,"p_details": Json,"p_event_id": string,"p_meal_package_id"?: string,"p_notes"?: string,"p_wants_bus"?: boolean }; Returns: {
+              "accommodation_option_id": string | null,
+"accommodation_paid": number,
+"bus_paid": number,
+"confirmed_at": string | null,
+"created_at": string,
+"date_of_birth": string,
+"event_id": string,
+"full_name": string,
+"gender": Database["public"]['Enums']["gender"],
+"home_church": string | null,
+"id": string,
+"is_walk_in": boolean,
+"meal_package_id": string | null,
+"meals_paid": number,
+"reg_number": number,
+"status": Database["public"]['Enums']["registration_status"],
+"ticket_token": string | null,
+"updated_at": string,
+"user_id": string | null,
+"wants_bus": boolean,
+"whatsapp": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "registrations"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"hold_seat":
+{ Args: { "p_accommodation_option_id"?: string,"p_answers"?: Json,"p_details": Json,"p_event_id": string,"p_meal_package_id"?: string,"p_wants_bus"?: boolean }; Returns: {
+              "accommodation_option_id": string | null,
+"accommodation_paid": number,
+"bus_paid": number,
+"confirmed_at": string | null,
+"created_at": string,
+"date_of_birth": string,
+"event_id": string,
+"full_name": string,
+"gender": Database["public"]['Enums']["gender"],
+"home_church": string | null,
+"id": string,
+"is_walk_in": boolean,
+"meal_package_id": string | null,
+"meals_paid": number,
+"reg_number": number,
+"status": Database["public"]['Enums']["registration_status"],
+"ticket_token": string | null,
+"updated_at": string,
+"user_id": string | null,
+"wants_bus": boolean,
+"whatsapp": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "registrations"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"is_super_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"meal_headcounts":
+{ Args: { "p_event_id": string }; Returns: {
+              "day": string,"dietary": Json,"headcount": number,"meal": Database["public"]['Enums']["meal_type"],"meal_slot_id": string
+            }[]
+                           },
+"meal_package_marker":
+{ Args: { "p_package_id": string }; Returns: string
+                           },
+"move_seat":
+{ Args: { "p_bus_id": string,"p_registration_id": string,"p_seat_number": number }; Returns: {
+              "assigned_at": string,
+"assigned_by": string | null,
+"boarded_at": string | null,
+"boarded_scanner": string | null,
+"bus_id": string,
+"registration_id": string,
+"seat_number": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "seat_assignments"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"my_staff_role":
+{ Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["staff_role"]
                            },
 "normalise_phone":
 { Args: { "p_phone": string }; Returns: string
                            },
-"owns_registration":
-{ Args: { "p_registration_id": string }; Returns: boolean
+"pick_seat":
+{ Args: { "p_bus_id": string,"p_registration_id": string,"p_seat_number": number }; Returns: {
+              "assigned_at": string,
+"assigned_by": string | null,
+"boarded_at": string | null,
+"boarded_scanner": string | null,
+"bus_id": string,
+"registration_id": string,
+"seat_number": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "seat_assignments"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"purge_audit_log":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
-"register":
-{ Args: { "p_event_id": string }; Returns: {
-              "created_at": string,
-"event_id": string,
-"id": string,
-"payment_deadline": string | null,
-"phone": string,
-"remaining_seconds_at_submit": number | null,
-"status": Database["public"]['Enums']["registration_status"],
-"updated_at": string,
-"user_id": string
-            }
-                          SetofOptions: {
-        from: "*"
-        to: "registrations"
-        isOneToOne: true
-        isSetofReturn: false
-      } },
+"reg_code":
+{ Args: { "p_reg_number": number }; Returns: string
+                           },
+"request_add_on_change":
+{ Args: { "p_accommodation_option_id"?: string,"p_kind": Database["public"]['Enums']["payment_kind"],"p_meal_package_id"?: string,"p_registration_id": string,"p_wants_bus"?: boolean }; Returns: Json
+                           },
 "review_pop":
-{ Args: { "p_approve": boolean,"p_proof_id": string,"p_reason"?: string }; Returns: {
-              "created_at": string,
-"event_id": string,
+{ Args: { "p_accept": boolean,"p_proof_id": string,"p_reason"?: string }; Returns: {
+              "amount_due": number,
+"created_at": string,
+"due_at": string | null,
 "id": string,
-"payment_deadline": string | null,
-"phone": string,
+"kind": Database["public"]['Enums']["payment_kind"],
+"line_items": NonNullable<Json>,
+"method": Database["public"]['Enums']["payment_method"] | null,
+"reference": string,
+"registration_id": string,
 "remaining_seconds_at_submit": number | null,
-"status": Database["public"]['Enums']["registration_status"],
-"updated_at": string,
-"user_id": string
+"reminder_queued_at": string | null,
+"status": Database["public"]['Enums']["payment_status"],
+"target_accommodation_option_id": string | null,
+"target_meal_package_id": string | null,
+"updated_at": string
             }
                           SetofOptions: {
         from: "*"
-        to: "registrations"
+        to: "payments"
         isOneToOne: true
         isSetofReturn: false
       } },
-"set_user_role":
-{ Args: { "p_role": Database["public"]['Enums']["user_role"],"p_user_id": string }; Returns: {
+"room_list":
+{ Args: { "p_event_id": string }; Returns: {
+              "accommodation": string,"bed_number": number,"block": string,"full_name": string,"gender": Database["public"]['Enums']["gender"],"reg_number": string,"whatsapp": string
+            }[]
+                           },
+"scan":
+{ Args: { "p_bus_id"?: string,"p_event_id": string,"p_kind": Database["public"]['Enums']["scan_kind"],"p_meal_slot_id"?: string,"p_scan_id"?: string,"p_scanner_id": string,"p_token": string }; Returns: Json
+                           },
+"scanner_heartbeat":
+{ Args: { "p_event_id": string,"p_pending_scans"?: number,"p_scanner_id": string,"p_station": Database["public"]['Enums']["scan_kind"] }; Returns: undefined
+                           },
+"scanner_snapshot":
+{ Args: { "p_event_id": string,"p_scanner_id"?: string,"p_station"?: Database["public"]['Enums']["scan_kind"] }; Returns: Json
+                           },
+"set_event_phase":
+{ Args: { "p_event_id": string,"p_phase": Database["public"]['Enums']["event_phase"] }; Returns: {
+              "add_ons_close_at": string | null,
+"allow_walk_ins": boolean,
+"bus_price": number,
+"capacity": number,
+"created_at": string,
+"created_by": string | null,
+"description": string | null,
+"ends_at": string | null,
+"id": string,
+"next_reg_number": number,
+"phase": Database["public"]['Enums']["event_phase"],
+"price": number,
+"registration_closes_at": string | null,
+"requires_approval": boolean,
+"slug": string,
+"starts_at": string,
+"time_to_pay_hours": number,
+"title": string,
+"transport_enabled": boolean,
+"updated_at": string,
+"venue": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "events"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"set_staff_role":
+{ Args: { "p_role": Database["public"]['Enums']["staff_role"],"p_user_id": string }; Returns: {
               "created_at": string,
 "date_of_birth": string | null,
+"email": string | null,
 "full_name": string | null,
+"gender": Database["public"]['Enums']["gender"] | null,
+"home_church": string | null,
 "id": string,
-"phone": string | null,
-"role": Database["public"]['Enums']["user_role"],
-"updated_at": string
+"staff_role": Database["public"]['Enums']["staff_role"] | null,
+"updated_at": string,
+"whatsapp": string | null
             }
                           SetofOptions: {
         from: "*"
@@ -407,25 +1246,35 @@ isOneToOne: true
         isSetofReturn: false
       } },
 "submit_pop":
-{ Args: { "p_registration_id": string,"p_storage_path": string }; Returns: {
-              "decision": Database["public"]['Enums']["pop_decision"] | null,
+{ Args: { "p_payment_id": string,"p_storage_path": string }; Returns: {
+              "amount": number,
 "id": string,
-"registration_id": string,
+"payment_id": string,
 "rejection_reason": string | null,
 "reviewed_at": string | null,
 "reviewed_by": string | null,
+"status": Database["public"]['Enums']["proof_status"],
 "storage_path": string,
-"submitted_at": string
+"uploaded_at": string
             }
                           SetofOptions: {
         from: "*"
-        to: "payment_proofs"
+        to: "proofs"
         isOneToOne: true
         isSetofReturn: false
-      } }
+      } },
+"sync_scans":
+{ Args: { "p_event_id": string,"p_rows": Json }; Returns: Json
+                           },
+"unassign_bed":
+{ Args: { "p_registration_id": string }; Returns: undefined
+                           },
+"unassign_seat":
+{ Args: { "p_registration_id": string }; Returns: undefined
+                           }
           }
           Enums: {
-            "event_status": "draft"|"open"|"closed","pop_decision": "approved"|"rejected","registration_status": "registered"|"awaiting_payment"|"pop_submitted"|"pending_approval"|"confirmed"|"expired"|"cancelled","user_role": "admin"|"organiser"|"attendee"
+            "event_phase": "draft"|"registration_open"|"registration_closed"|"add_ons_closed"|"event_day"|"wrapped_up","gender": "female"|"male","gender_rule": "none"|"women"|"men"|"same_gender","help_desk_kind": "late_payment"|"walk_in"|"badge_reprint"|"scan_problem"|"other","help_desk_status": "open"|"resolved","meal_type": "breakfast"|"lunch"|"supper","message_channel": "email"|"whatsapp","message_key": "seat_held"|"payment_reminder"|"pop_rejected"|"ticket_issued"|"bus_details","message_status": "queued"|"sent"|"failed"|"cancelled","payment_kind": "registration"|"meals"|"bus"|"accommodation","payment_method": "bank_transfer"|"help_desk","payment_status": "awaiting_payment"|"pop_submitted"|"accepted"|"expired"|"cancelled","proof_status": "submitted"|"accepted"|"rejected","question_type": "short_text"|"long_text"|"single_choice"|"multiple_choice"|"yes_no"|"date"|"number"|"file","registration_status": "registered"|"awaiting_payment"|"pop_submitted"|"pending_approval"|"confirmed"|"expired"|"cancelled","scan_kind": "gate"|"meal"|"board","staff_role": "super_admin"|"organiser"|"checkin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -545,7 +1394,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "event_status": ["draft", "open", "closed"],"pop_decision": ["approved", "rejected"],"registration_status": ["registered", "awaiting_payment", "pop_submitted", "pending_approval", "confirmed", "expired", "cancelled"],"user_role": ["admin", "organiser", "attendee"]
+            "event_phase": ["draft", "registration_open", "registration_closed", "add_ons_closed", "event_day", "wrapped_up"],"gender": ["female", "male"],"gender_rule": ["none", "women", "men", "same_gender"],"help_desk_kind": ["late_payment", "walk_in", "badge_reprint", "scan_problem", "other"],"help_desk_status": ["open", "resolved"],"meal_type": ["breakfast", "lunch", "supper"],"message_channel": ["email", "whatsapp"],"message_key": ["seat_held", "payment_reminder", "pop_rejected", "ticket_issued", "bus_details"],"message_status": ["queued", "sent", "failed", "cancelled"],"payment_kind": ["registration", "meals", "bus", "accommodation"],"payment_method": ["bank_transfer", "help_desk"],"payment_status": ["awaiting_payment", "pop_submitted", "accepted", "expired", "cancelled"],"proof_status": ["submitted", "accepted", "rejected"],"question_type": ["short_text", "long_text", "single_choice", "multiple_choice", "yes_no", "date", "number", "file"],"registration_status": ["registered", "awaiting_payment", "pop_submitted", "pending_approval", "confirmed", "expired", "cancelled"],"scan_kind": ["gate", "meal", "board"],"staff_role": ["super_admin", "organiser", "checkin"]
           }
         }
 } as const
