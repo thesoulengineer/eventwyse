@@ -44,7 +44,10 @@ export async function inviteStaff(input: z.input<typeof inviteSchema>): Promise<
     ? await supabase.from('events').select('title, starts_at').in('id', eventIds).order('starts_at')
     : { data: [] as { title: string }[] }
 
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://127.0.0.1:3000'
+  // Production sets NEXT_PUBLIC_SITE_URL; Vercel previews use their branch URL.
+  const site =
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    (process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : 'http://127.0.0.1:3000')
   const props = {
     inviterName: firstName(staff.name) || 'Your admin',
     roleLabel: ROLE_LABEL[role],
