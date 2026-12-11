@@ -2,7 +2,7 @@
 
 The source of truth is **this repository's migrations**: `supabase/migrations/20261208000001`–`…017`. Files 01–08 are v1. Migration 09 tears down the v1 workflow tables, and 10–17 build v2.
 
-> **The hosted project is on v2.** `vsnrvvjyapbkkojcxdam` ("EventWyse") has migrations 01–17 since 9 Dec 2026 (slice 0). Two earlier hotfixes applied straight to it are gone: migration 09 drops their objects, and they're kept for reference in `hosted-hotfixes/`. Build and test against the local stack first (`supabase start`, `supabase db reset`).
+> **The hosted project is on v2.** `vsnrvvjyapbkkojcxdam` ("EventWyse") has migrations 01–17 (slice 0) and `20261209000001` (slice 1) since 9 Dec 2026. Two earlier hotfixes applied straight to it are gone: migration 09 drops their objects, and they're kept for reference in `hosted-hotfixes/`. Build and test against the local stack first (`supabase start`, `supabase db reset`).
 
 Generated types: `supabase gen types typescript --local > src/types/supabase.ts`.
 
@@ -70,7 +70,8 @@ REG numbers are **per event** (`registrations.reg_number`, shown with `reg_code(
 |---|---|---|
 | `profiles` | id, email, full_name, staff_role, and last-used pre-fill values: whatsapp, date_of_birth, gender, home_church | Read own; super admins read all; managers read their attendees. Update own full_name, date_of_birth, gender, home_church, whatsapp (column grants). `staff_role` only through `set_staff_role`. |
 | `events` | title, slug, description, venue, starts_at, ends_at, capacity, price, requires_approval, time_to_pay_hours, transport_enabled, bus_price, allow_walk_ins, phase, registration_closes_at, add_ons_close_at | Anyone reads non-draft events (anon gets a column subset; `public_events` view). **Direct write: super admins** (insert/update on listed columns, not `phase`), until Event Day. Organisers can't update events yet (see slice 2). |
-| `event_staff` | event_id + profile_id | **Direct write: super admins**, only for profiles whose role is organiser or checkin. Audited by trigger. |
+| `event_staff` | event_id + profile_id + stations (`gate`, `meal`, `board:*`, `board:<bus_id>`; empty for organisers) | **Direct write: super admins** (insert, delete, update `stations`), only for profiles whose role is organiser or checkin. Prefer `set_event_staff`. Audited by trigger (`staff.assigned`, `staff.unassigned`, `staff.stations_changed`). |
+| `staff_invites` | email, staff_role, event_ids, stations, invited_by, expires_at (7 days), accepted_at, revoked_at, token_hash | Nothing directly (no grants). Read through `staff_directory()` / `my_staff_invite()`; the server looks invites up by `token_hash` with the service role. |
 | `event_questions` | label, help_text, type, options, required, show_if, sort_order, is_dietary | Public with the event. **Direct write: super admins**, until Event Day. |
 | `meal_slots`, `meal_packages`, `meal_package_slots` | Meals per day and the packages that include them | Public with the event. **Direct write: super admins**, until Event Day. |
 | `accommodation_options`, `accommodation_blocks` | What attendees book; blocks are rooms/dorms with beds | Options public. **Direct write: super admins**, until Event Day. |
@@ -118,6 +119,19 @@ All are `security definer`, check the caller inside, and raise coded errors.
 | `request_add_on_change(p_registration_id, p_kind, p_meal_package_id, p_wants_bus, p_accommodation_option_id)` | Owner | More expensive than what was paid → new payment for the difference (`-M`/`-B`/`-A`). Same or cheaper → applied at once, no refund. Returns `{applied, payment_id, amount_due, reference}`. |
 | `set_event_phase(p_event_id, p_phase)` | Managers forward one step; **super admin** back one step | Entering `add_ons_closed` cancels every unpaid payment. Logged by the events audit trigger. |
 | `set_staff_role(p_user_id, p_role)` | Super admin | `null` removes staff access and every assignment. Can't change own role (`CANNOT_DEMOTE_SELF`). |
+
+### Staff access (slice 1, migration `20261209000001`)
+
+| Function | Who | Does |
+|---|---|---|
+| `set_event_staff(p_profile_id, p_event_ids, p_stations)` | Super admin | Replaces a person's assignments. Organisers: stations ignored. Volunteers: at least one station; a `board:<bus_id>` is kept only on that bus's event. Super admins: clears rows. Raises `EVENT_REQUIRED`, `STATION_REQUIRED`, `INVALID_STATION`, `NOT_STAFF`, `EVENT_NOT_FOUND`. |
+| `create_staff_invite(p_email, p_role, p_event_ids, p_stations)` | Super admin | Returns `invite_id, email, expires_at, has_account, token`. `token` is the link secret, returned only here (the table keeps its sha256). Supersedes any open invite for the email. Audits `staff.invited`. Raises `ALREADY_STAFF`, `INVALID_EMAIL`, `ROLE_REQUIRED`, `EVENT_REQUIRED`, `STATION_REQUIRED`, `INVALID_STATION`. |
+| `revoke_staff_invite(p_invite_id)` | Super admin | Audits `staff.invite_revoked`. `INVITE_INVALID` if already used or revoked. |
+| `my_staff_invite()` | Signed-in invitee (no MFA needed) | The open invite for the caller's email: role, inviter's first name, event titles, `status` `open`/`expired`. |
+| `accept_staff_invite()` | Signed-in invitee | Sets `staff_role`, replaces `event_staff` rows from the invite, audits `staff.invite_accepted`. `INVITE_INVALID` if expired, used or revoked. |
+| `log_authenticator_reset(p_user_id)` | Super admin (not for themselves) | Audits `staff.mfa_reset`; the server then deletes the factors with the service role. Raises `CANNOT_RESET_SELF`, `NOT_STAFF`. |
+| `admin_event_summaries()` | Staff with MFA | All events (super admin) or assigned ones: counts of active registrations, proofs waiting, oldest proof, organisers. Empty without MFA. |
+| `staff_directory()` | Super admin | Staff (`kind = 'person'`, with `last_sign_in_at`, `mfa_enrolled`, assignments) and open invites (`kind = 'invite'`). |
 
 ### Read helpers and exports
 
@@ -190,6 +204,15 @@ Supabase returns `error.message` = code, `error.details` = readable detail. Uniq
 | `SCANNER_ID_REQUIRED` | This scanner isn't set up. Reload the scanner page. |
 | `ROLE_CHANGE_FORBIDDEN`, `CANNOT_DEMOTE_SELF` | You can't change your own admin role. |
 | `INVALID_PAYLOAD`, `INVALID_SEAT_COUNT`, `USE_DEDICATED_ACTION` | Something went wrong. Try again. (log it) |
+| `ALREADY_STAFF` | {email} already has a staff account. Use Edit to change their access. |
+| `EVENT_REQUIRED` | Choose at least one event. |
+| `STATION_REQUIRED` | Choose at least one station. |
+| `INVALID_STATION` | That station isn't available for the chosen events. |
+| `INVITE_INVALID` | This invite has expired or was already used. Ask {inviter} to send a new one. |
+| `INVALID_EMAIL` | Enter a valid email address. |
+| `ROLE_REQUIRED` | Choose a role. |
+| `NOT_STAFF` | This person doesn't have staff access. |
+| `CANNOT_RESET_SELF` | Ask another super admin to reset your authenticator. |
 | `23505` on `events_slug_key` | That link is taken. Try another. |
 | anything else | Something went wrong. Try again. (log with the code and detail) |
 
@@ -229,8 +252,8 @@ Test every new function with pgTAP (`supabase/tests/NN_*.sql`, run with `supabas
 
 ## Open decisions (ask Katlego before building these parts)
 
-- **D1** Staff backup codes: build them, or a super admin resets the authenticator (recommended for v1)
-- **D2** "Keep me signed in 7 days": drop in v1 (session length is project-wide)
+- ~~**D1**~~ Decided 9 Dec 2026: no backup codes in v1; a super admin resets the authenticator from Organisers (audited `staff.mfa_reset`). Note: supabase-js now has experimental MFA recovery codes, worth revisiting later.
+- ~~**D2**~~ Decided 9 Dec 2026: no "Keep me signed in" checkbox; session length is set project-wide in the dashboard.
 - **D3** Home church: managed list + "not in the list" (board), or free text (what the database stores today)
 - **D4** Sabbath pause in v1 or later (nothing in the database yet)
 - **D5** Guardian details for under-18s
