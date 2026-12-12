@@ -30,7 +30,7 @@ Where an organiser sees a setup form they can't change, show it disabled with th
 - **Add-on purchases after paying:** `request_add_on_change(...)` with references `-M`, `-B`, `-A`; they go through PoP review (slice 3 already shows the kind).
 - Deleting a package or option that a registration or payment points to fails with `23503` (`on delete restrict`). Deleting a bus with seats assigned cascades the seats away, so the app must refuse it first (see Transport).
 
-**To build** (one migration, plus pgTAP `13_add_ons.sql`):
+**Built** in `20261214000001_slice4_add_ons.sql`, with pgTAP `13_add_ons.sql`:
 1. **Conductor invite (D14).** `invite_conductor(p_bus_id, p_email)`: managers of the bus's event. Creates a `checkin` invite for that event with the single station `board:<bus_id>`, through the same table and token scheme as `create_staff_invite` (returns the same columns, including `token`). If the email already belongs to a `checkin` staff member, add the station to their existing `event_staff` row instead and return `has_account = true`, no token. If it belongs to an organiser or super admin: `ALREADY_STAFF`. Audits `staff.invited` with `bus_id`.
 2. **Badge role (D10).** Enum `badge_role` (`attendee`, `leader`, `volunteer`, `speaker`); `registrations.badge_role` default `attendee`; `set_badge_role(p_registration_id, p_role)` for managers, audited `registration.badge_role_changed`.
 3. **Seat rules (D13).** Three event columns, all `boolean not null default true`, written by super admins directly and by managers through `update_event_settings` (add the three keys):
@@ -69,7 +69,7 @@ Replaces the "Coming soon" placeholder. Super admins only (the wizard already is
 
 **Packages**, left column: a list of cards (name, price), the selected one outlined; "+ Add package". Right: the selected package's
 - **Package name** and **Price** (BWP), saved on blur;
-- **Meals included** grid: rows Breakfast / Lunch / Supper, a column per day, ✓ (dark) when included, — when not, grey when the slot doesn't exist. Click toggles. Header "{n} meals included".
+- **Meals included** grid: rows Breakfast / Lunch / Supper, a column per day, ✓ (dark) when included, — when not, grey when the slot doesn't exist. Click toggles. Header "{n} meals included". A grey cell (no meal served that day) can be clicked to serve it; **Stop serving** (a slot picker and button under the grid) removes a slot from every package, so the kitchen numbers drop it.
 - Delete package (with confirm). Refused with "Attendees have booked this package. Rename it instead." on `23503`.
 - Order by drag or ↑/↓, writing `sort_order`.
 
@@ -86,6 +86,7 @@ Replaces the "Coming soon" placeholder. Super admins only (the wizard already is
 **Card "Offer accommodation"** with a switch, hint "Attendees choose a bed type when they register. Full types can't be picked."
 - **Table "Bed options":** Option · Price · Beds · Who · Edit. "Beds" is the capacity, or "No limit". "Who" from `gender_rule`: Women only · Men only · Same gender per room · Anyone.
 - **+ Add option / Edit** opens a Sheet: Name, Price, Who (radio), Limit beds (switch + number), and **Rooms and dorms** (the blocks): a list of name + beds, "+ Add room", and "Add several…" (prefix, from, to, beds each → e.g. "Room 1"…"Room 10", 4 beds each). An option with no blocks never gets beds assigned (camping, not staying); say so under the list. For a limited option, warn when the blocks hold fewer beds than the limit.
+- Turning the switch on adds a starting set at P0 with no rooms: **Dorm bed · women**, **Dorm bed · men** and **Not staying**. Once there are options everyone must pick one, so keep a free one.
 - Turning the switch off deletes options, after a confirm; disabled once someone has booked one.
 
 **Card "Offer transport"** with a switch (`transport_enabled`), hint "A return bus seat, paid with the rest. Seat picking opens once it's paid."
