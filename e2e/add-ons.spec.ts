@@ -16,6 +16,12 @@ function sql(query: string): string {
   return execFileSync('docker', ['exec', 'supabase_db_eventwyse', 'psql', '-U', 'postgres', '-Atc', query], { encoding: 'utf8' }).trim()
 }
 
+/** Waits for toasts to close. They pause while hovered, so move the pointer off them first. */
+async function clearToasts(page: Page) {
+  await page.mouse.move(0, 0)
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 })
+}
+
 /** Fills a field that saves when it loses focus. */
 async function fillAndBlur(page: Page, label: string | RegExp, value: string) {
   const field = page.getByLabel(label, { exact: true })
@@ -52,6 +58,7 @@ test('add-ons: set up in the wizard → book → confirmed gets a bed → seat g
   await expect(page.getByRole('heading', { name: 'Catering' })).toBeVisible()
   await page.getByRole('switch', { name: 'Offer meals at this event' }).click()
   await expect(page.getByText('Four starting packages added. Set their prices.')).toBeVisible()
+  await clearToasts(page)
   const packages = page.getByRole('list', { name: 'Packages' })
   await expect(packages.getByRole('listitem')).toHaveCount(4)
   await packages.getByRole('button', { name: /^Full board/ }).click()
@@ -63,12 +70,14 @@ test('add-ons: set up in the wizard → book → confirmed gets a bed → seat g
   await expect(page.getByRole('heading', { name: 'Stay & travel' })).toBeVisible()
   await page.getByRole('switch', { name: 'Offer accommodation' }).click()
   await expect(page.getByText('Starting options added. Set their prices and rooms.')).toBeVisible()
+  await clearToasts(page)
   await page.getByRole('button', { name: 'Edit Dorm bed · women' }).click()
   const sheet = page.getByRole('dialog')
   await sheet.getByLabel(/^Price/).fill('100')
   await sheet.getByRole('button', { name: 'Add room' }).click()
   await sheet.getByRole('button', { name: 'Save option' }).click()
   await expect(page.getByText('Option saved.')).toBeVisible()
+  await clearToasts(page)
   await expect(page.getByRole('row', { name: /Dorm bed · women/ })).toContainText('1 room')
 
   await page.getByRole('switch', { name: 'Offer transport' }).click()
