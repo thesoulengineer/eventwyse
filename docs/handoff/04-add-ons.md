@@ -185,7 +185,7 @@ Route `/admin/events/[id]/badges`. Managers.
 
 - **D10 Badge roles:** organisers set each confirmed person's role (Attendee, Leader, Volunteer, Speaker) on the Badges screen; `registrations.badge_role`, default Attendee. Staff who never registered get no badge in v1.
 - **D11 Printed tracking:** none. Staff print everyone or a selection.
-- **D12 Badge content:** name, role, church and barcode (plus the event band). No seat, district, meal marks or verse; meals are validated at the scan.
+- **D12 Badge content:** name, role, church and barcode, under a band in the role colour with the event name, dates and venue. No seat, district, meal marks or verse; meals are validated at the scan.
 - **D13 Seat rules:** the three Transport switches are real event settings (`seat_self_pick`, `seat_holds_on`, `seat_changes_staff_only`, all on by default) and `pick_seat` respects them.
 - **D14 Conductor invites:** an event's organisers can invite a conductor as a volunteer limited to one bus of their event (`invite_conductor`).
 
