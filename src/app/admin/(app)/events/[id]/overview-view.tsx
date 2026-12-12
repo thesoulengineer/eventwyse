@@ -23,6 +23,7 @@ import type { EventRow } from '@/lib/event-form'
 import type { EventPhase } from '@/lib/roles'
 import { cn } from '@/lib/utils'
 import { changePhase } from '../actions'
+import { sendRemindersNow } from './loop-actions'
 
 export type Overview = {
   capacity: number
@@ -96,7 +97,12 @@ export function OverviewView({
         icon={<Clock className="size-4" aria-hidden />}
         title={`${o.deadlines_24h} deadline${o.deadlines_24h === 1 ? '' : 's'} end in the next 24 hours`}
         sub={`They get an automatic reminder ${o.reminder_hours} hours before`}
-        action={<Link href={`${base}/registrations?status=awaiting_payment&sort=deadline`}>View list</Link>}
+        action={
+          <span className="flex flex-wrap items-center gap-3">
+            <SendRemindersButton eventId={event.id} />
+            <Link href={`${base}/registrations?status=awaiting_payment&sort=deadline`}>View list</Link>
+          </span>
+        }
       />,
     )
 
@@ -184,10 +190,11 @@ export function OverviewView({
       </section>
 
       <section aria-label="Registrations" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <KpiTile label="Registered" value={o.active} sub={`of ${o.capacity} seats`} />
+        <KpiTile label="Registered" value={o.active} sub={`of ${o.capacity} seats`} href={`${base}/registrations`} />
         <KpiTile
           label="Awaiting payment"
           value={awaiting}
+          href={`${base}/registrations?status=awaiting_payment&sort=deadline`}
           sub={`${o.deadlines_24h} deadline${o.deadlines_24h === 1 ? '' : 's'} within 24h`}
         />
         <KpiTile
@@ -195,9 +202,10 @@ export function OverviewView({
           value={o.proofs_waiting}
           sub={o.oldest_proof ? `Oldest waiting ${formatAge(o.oldest_proof.uploaded_at)}` : 'None waiting'}
           tone={o.proofs_waiting ? 'amber' : undefined}
+          href={`${base}/review`}
         />
-        <KpiTile label="Confirmed" value={confirmed} sub="Tickets issued" />
-        <KpiTile label="Expired" value={n('expired')} sub="Seats released" />
+        <KpiTile label="Confirmed" value={confirmed} sub="Tickets issued" href={`${base}/registrations?status=confirmed`} />
+        <KpiTile label="Expired" value={n('expired')} sub="Seats released" href={`${base}/registrations?status=expired`} />
       </section>
 
       <section aria-labelledby="seats-h" className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white p-5">
@@ -430,7 +438,9 @@ function PhaseDialog({
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
+  const [notify, setNotify] = useState(false)
   const c = phaseCopy(event, to, back, awaiting, unpaidAddOns)
+  const canNotify = to !== 'draft' && event.phase !== 'draft'
 
   return (
     <AlertDialog open onOpenChange={(o) => !o && !pending && onClose()}>
@@ -454,6 +464,12 @@ function PhaseDialog({
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {canNotify ? (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+            Tell attendees by email (the Phase change message)
+          </label>
+        ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel autoFocus disabled={pending}>
             Not yet
@@ -464,7 +480,7 @@ function PhaseDialog({
             className={c.destructive ? 'bg-red-700 text-white hover:bg-red-800' : undefined}
             onClick={() =>
               start(async () => {
-                const r = await changePhase(event.id, to)
+                const r = await changePhase(event.id, to, canNotify && notify)
                 if (!r.ok) return void toast.error(r.error)
                 toast.success(`${event.title} is now in ${PHASE_LABEL[to]}.`)
                 onClose()
@@ -484,5 +500,29 @@ function PhaseDialog({
         </p>
       </AlertDialogContent>
     </AlertDialog>
+  )
+}
+
+function SendRemindersButton({ eventId }: { eventId: string }) {
+  const [pending, start] = useTransition()
+  return (
+    <button
+      type="button"
+      className="text-[13px] font-medium underline-offset-4 hover:underline disabled:opacity-50"
+      disabled={pending}
+      onClick={() =>
+        start(async () => {
+          const r = await sendRemindersNow(eventId)
+          if (!r.ok) return void toast.error(r.error)
+          toast.success(
+            r.data.count
+              ? `Reminder sent to ${r.data.count} ${r.data.count === 1 ? 'person' : 'people'}`
+              : 'Everyone waiting has already had a reminder',
+          )
+        })
+      }
+    >
+      {pending ? 'Sending…' : 'Send reminder now'}
+    </button>
   )
 }

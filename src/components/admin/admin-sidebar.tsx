@@ -22,7 +22,12 @@ export async function AdminSidebar() {
 
   // RLS returns only the events this person can manage (all of them for super admins).
   const supabase = await createClient()
-  const { data: events } = await supabase.from('events').select('id, title, phase').order('starts_at', { ascending: false })
+  const [{ data: events }, { data: waiting }] = await Promise.all([
+    supabase.from('events').select('id, title, phase, requires_approval').order('starts_at', { ascending: false }),
+    supabase.from('pop_review_queue').select('event_id'),
+  ])
+  const proofs = new Map<string, number>()
+  for (const w of waiting ?? []) proofs.set(w.event_id!, (proofs.get(w.event_id!) ?? 0) + 1)
 
   return (
     <>
@@ -30,7 +35,13 @@ export async function AdminSidebar() {
       <SidebarNav items={items} />
       <EventNav
         isSuperAdmin={isSuper}
-        events={(events ?? []).map((e) => ({ id: e.id, title: e.title, editable: isEditable(e.phase) }))}
+        events={(events ?? []).map((e) => ({
+          id: e.id,
+          title: e.title,
+          editable: isEditable(e.phase),
+          requiresApproval: e.requires_approval,
+          proofsWaiting: proofs.get(e.id) ?? 0,
+        }))}
       />
       <div className="mt-auto flex items-center gap-2.5 border-t border-neutral-200 px-2.5 pt-3">
         <span className="flex size-7 items-center justify-center rounded-full bg-neutral-900 text-xs font-semibold text-white">

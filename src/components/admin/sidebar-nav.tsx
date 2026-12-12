@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { CalendarDays, Church, FileText, LayoutDashboard, ListChecks, Settings, Users } from 'lucide-react'
+import { CalendarDays, Church, CircleCheck, FileCheck2, FileText, LayoutDashboard, List, ListChecks, MessageSquare, Settings, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const ICONS = {
@@ -13,9 +13,13 @@ const ICONS = {
   overview: LayoutDashboard,
   settings: Settings,
   form: ListChecks,
+  review: FileCheck2,
+  approvals: CircleCheck,
+  registrations: List,
+  messages: MessageSquare,
 }
 
-type Item = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean }
+type Item = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean; badge?: number }
 
 export function SidebarNav({ items }: { items: Item[] }) {
   const path = usePathname()
@@ -36,6 +40,12 @@ export function SidebarNav({ items }: { items: Item[] }) {
           >
             <Icon className="size-4" aria-hidden />
             {item.label}
+            {item.badge ? (
+              <span className="ml-auto rounded-full bg-amber-100 px-2 text-xs font-semibold text-amber-800">
+                {item.badge}
+                <span className="sr-only"> waiting</span>
+              </span>
+            ) : null}
           </Link>
         )
       })}
@@ -43,7 +53,7 @@ export function SidebarNav({ items }: { items: Item[] }) {
   )
 }
 
-type EventOption = { id: string; title: string; editable: boolean }
+type EventOption = { id: string; title: string; editable: boolean; requiresApproval: boolean; proofsWaiting: number }
 
 const EVENT_PATH = /^\/admin\/events\/([0-9a-f-]{36})(?:\/|$)/
 
@@ -57,6 +67,10 @@ export function EventNav({ events, isSuperAdmin }: { events: EventOption[]; isSu
   const base = `/admin/events/${id}`
   const items: Item[] = [
     { href: base, label: 'Overview', icon: 'overview', exact: true },
+    { href: `${base}/review`, label: 'PoP review', icon: 'review', badge: current.proofsWaiting },
+    ...(current.requiresApproval ? [{ href: `${base}/approvals`, label: 'Approvals', icon: 'approvals' as const }] : []),
+    { href: `${base}/registrations`, label: 'Registrations', icon: 'registrations' },
+    { href: `${base}/messages`, label: 'Messages', icon: 'messages' },
     ...(isSuperAdmin && current.editable ? [{ href: `${base}/setup/2`, label: 'Registration form', icon: 'form' as const }] : []),
     { href: `${base}/settings`, label: 'Settings', icon: 'settings' },
   ]

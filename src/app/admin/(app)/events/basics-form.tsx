@@ -381,7 +381,7 @@ export function BasicsForm({
               <Toggle
                 id="requires_approval"
                 label="Approve each registration"
-                hint="Adds Pending approval before payment or confirmation."
+                hint="Free events only: each registration waits as Pending approval until you approve it. Paid registrations go straight to payment."
                 checked={field.value}
                 onChange={field.onChange}
                 disabled={fieldsLocked}

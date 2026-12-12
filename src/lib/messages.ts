@@ -60,7 +60,7 @@ export const SAMPLE_VARIABLES: Record<string, unknown> = {
   first_name: 'Naledi',
   reg_number: 'REG-0417',
   reference: 'REG-0417',
-  deadline: new Date(Date.now() + 36 * 3600_000).toISOString(),
+  deadline: '2027-01-14T16:00:00Z',
   price: 770,
   reason: 'Amount doesn’t match',
   link: 'https://eventwyse.vercel.app/your-event',
@@ -71,7 +71,7 @@ export const SAMPLE_VARIABLES: Record<string, unknown> = {
   plate: 'B 123 ABC',
   seat: '14',
   pickup_point: 'Main Mall',
-  departs_at: new Date(Date.now() + 48 * 3600_000).toISOString(),
+  departs_at: '2027-01-15T05:30:00Z',
   conductor_name: 'Kabo',
   conductor_phone: '+267 71 000 000',
 }

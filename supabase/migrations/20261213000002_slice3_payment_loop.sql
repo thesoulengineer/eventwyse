@@ -607,6 +607,68 @@ begin
 end;
 $$;
 
+-- Overview: the event's own reminder time.
+create or replace function public.event_overview(p_event_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_event  public.events;
+  v_result jsonb;
+begin
+  select * into v_event from public.events e where e.id = p_event_id;
+  if not found or not public.can_manage_event(p_event_id) then
+    raise exception 'EVENT_NOT_FOUND' using errcode = 'P0002', detail = 'Event not found.';
+  end if;
+
+  select jsonb_build_object(
+    'capacity', v_event.capacity,
+    'counts', coalesce((
+      select jsonb_object_agg(s.status, s.n)
+      from (select r.status, count(*)::integer as n
+            from public.registrations r where r.event_id = p_event_id
+            group by r.status) s), '{}'::jsonb),
+    'active', (select count(*)::integer from public.registrations r
+               where r.event_id = p_event_id and r.status not in ('cancelled', 'expired')),
+    'deadlines_24h', (
+      select count(*)::integer from public.payments p
+      join public.registrations r on r.id = p.registration_id
+      where r.event_id = p_event_id and p.kind = 'registration' and p.status = 'awaiting_payment'
+        and p.due_at >= now() and p.due_at < now() + interval '24 hours'),
+    'reminder_hours', v_event.reminder_hours,
+    'proofs_waiting', (
+      select count(*)::integer from public.proofs pr
+      join public.payments pa on pa.id = pr.payment_id
+      join public.registrations r on r.id = pa.registration_id
+      where r.event_id = p_event_id and pr.status = 'submitted' and pa.status = 'pop_submitted'),
+    'oldest_proof', (
+      select jsonb_build_object('reg_code', public.reg_code(r.reg_number), 'uploaded_at', pr.uploaded_at,
+                                'registration_id', r.id)
+      from public.proofs pr
+      join public.payments pa on pa.id = pr.payment_id
+      join public.registrations r on r.id = pa.registration_id
+      where r.event_id = p_event_id and pr.status = 'submitted' and pa.status = 'pop_submitted'
+      order by pr.uploaded_at
+      limit 1),
+    'recent', coalesce((
+      select jsonb_agg(x order by x.at desc)
+      from (select a.id, a.at, a.action, a.target_type, a.details,
+                   case when a.actor_id is null then 'System'
+                        else coalesce(nullif(btrim(p.full_name), ''), p.email, 'Someone') end as actor_name
+            from public.audit_log a
+            left join public.profiles p on p.id = a.actor_id
+            where a.event_id = p_event_id
+            order by a.at desc, a.id desc
+            limit 10) x), '[]'::jsonb)
+  ) into v_result;
+
+  return v_result;
+end;
+$$;
+
 -- Organisers may also set reminder_hours.
 create or replace function public.update_event_settings(p_event_id uuid, p_changes jsonb)
 returns public.events

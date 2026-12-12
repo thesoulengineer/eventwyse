@@ -336,6 +336,7 @@ begin
 
   -- 26-28 expired (deadline passed), 29-30 cancelled.
   update public.payments set due_at = now() - interval '1 minute' where registration_id = any (v_regs[26:28]);
+  perform set_config('request.jwt.claims', '', false);  -- pg_cron runs this with no user
   perform public.expire_overdue();
   perform pg_temp.act(pg_temp.attendee(29));
   perform public.cancel_registration(v_regs[29]);

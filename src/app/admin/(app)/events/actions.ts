@@ -264,10 +264,10 @@ export async function publishEvent(eventId: string, opensOn: string | null): Pro
 // Phases (Overview)
 // ---------------------------------------------------------------------------
 
-export async function changePhase(eventId: string, phase: EventPhase): Promise<Result> {
+export async function changePhase(eventId: string, phase: EventPhase, notify = false): Promise<Result> {
   await getStaff()
   const supabase = await createClient()
-  const { error } = await supabase.rpc('set_event_phase', { p_event_id: eventId, p_phase: phase })
+  const { error } = await supabase.rpc('set_event_phase', { p_event_id: eventId, p_phase: phase, p_notify: notify })
   if (error) return fail(error)
   touch(eventId)
   return { ok: true }
