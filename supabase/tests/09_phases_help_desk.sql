@@ -45,9 +45,13 @@ select tests.new_user('09000000-0000-4000-8000-0000000000f0', 'Gate', 'checkin')
 
 insert into public.events (id, title, slug, starts_at, capacity, price) values
   ('09000000-eeee-4000-8000-000000000001', 'Camp', 'phase-test', now() + interval '7 days', 10, 100);
-insert into public.event_staff values
-  ('09000000-eeee-4000-8000-000000000001', '09000000-0000-4000-8000-0000000000c0'),
-  ('09000000-eeee-4000-8000-000000000001', '09000000-0000-4000-8000-0000000000f0');
+insert into public.event_staff (event_id, profile_id, stations) values
+  ('09000000-eeee-4000-8000-000000000001', '09000000-0000-4000-8000-0000000000c0', '{}'),
+  ('09000000-eeee-4000-8000-000000000001', '09000000-0000-4000-8000-0000000000f0', '{gate}');
+-- Desk proofs (D18): photos uploaded at the help desk.
+insert into storage.objects (bucket_id, name) values
+  ('pop', 'desk/09000000-eeee-4000-8000-000000000001/late.jpg'),
+  ('pop', 'desk/09000000-eeee-4000-8000-000000000001/walkin.jpg');
 insert into public.meal_packages (id, event_id, name, price) values
   ('09000000-aaaa-4000-8000-000000000001', '09000000-eeee-4000-8000-000000000001', 'No meals', 0),
   ('09000000-aaaa-4000-8000-000000000002', '09000000-eeee-4000-8000-000000000001', 'Full', 200);
@@ -134,7 +138,8 @@ select throws_ok($$ select * from public.help_desk_find('09000000-eeee-4000-8000
 select tests.login('09000000-0000-4000-8000-0000000000c0', true);
 select is((select full_name from public.help_desk_find('09000000-eeee-4000-8000-000000000001', 'reg-1')),
   'Late Payer', 'find by REG number');
-select is((public.help_desk_take_payment((tests.reg('09000000-0000-4000-8000-00000000000a')).id, 'Paid cash')).status,
+select is((public.help_desk_take_payment((tests.reg('09000000-0000-4000-8000-00000000000a')).id,
+           'desk/09000000-eeee-4000-8000-000000000001/late.jpg', 'Paid cash')).status,
   'confirmed'::public.registration_status, 'late payment at the desk confirms an expired hold');
 reset role;
 select is((select method::text from public.payments where registration_id = (tests.reg('09000000-0000-4000-8000-00000000000a')).id),
@@ -150,7 +155,8 @@ update public.events set allow_walk_ins = true where id = '09000000-eeee-4000-80
 select tests.login('09000000-0000-4000-8000-0000000000c0', true);
 select is((select status::text || ' ' || is_walk_in || ' ' || (user_id is null)
            from public.help_desk_walk_in('09000000-eeee-4000-8000-000000000001',
-                  tests.d() || '{"full_name": "Walk In"}', '{}', '09000000-aaaa-4000-8000-000000000001')),
+                  tests.d() || '{"full_name": "Walk In"}', '{}', '09000000-aaaa-4000-8000-000000000001',
+                  false, null, 'desk/09000000-eeee-4000-8000-000000000001/walkin.jpg')),
   'confirmed true true', 'walk-in: confirmed at once, no account');
 select is((select p.method::text || ' ' || p.amount_due from public.payments p join public.registrations r on r.id = p.registration_id
            where r.full_name = 'Walk In'), 'help_desk 100.00', 'walk-in paid at the desk');
