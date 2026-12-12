@@ -30,7 +30,19 @@ export type StaffOption = {
 
 type Check = { label: string; detail: string; state: 'ok' | 'warn' | 'block' | 'later'; fix?: string }
 
-export function PublishStep({ event, staff, questionCount }: { event: EventRow; staff: StaffOption[]; questionCount: number }) {
+export type AddOnCounts = { packages: number; options: number; buses: number }
+
+export function PublishStep({
+  event,
+  staff,
+  questionCount,
+  addOns,
+}: {
+  event: EventRow
+  staff: StaffOption[]
+  questionCount: number
+  addOns: AddOnCounts
+}) {
   const router = useRouter()
   const [people, setPeople] = useState(staff)
   const [when, setWhen] = useState<'now' | 'date'>(event.registration_opens_at ? 'date' : 'now')
@@ -60,8 +72,22 @@ export function PublishStep({ event, staff, questionCount }: { event: EventRow; 
       detail: questionCount ? `6 standard + ${questionCount} event question${questionCount === 1 ? '' : 's'}.` : '6 standard questions only.',
       state: 'ok',
     },
-    { label: 'Catering', detail: 'Optional · coming soon with add-ons.', state: 'later' },
-    { label: 'Stay & travel', detail: 'Optional · coming soon with add-ons.', state: 'later' },
+    {
+      label: 'Catering',
+      detail: addOns.packages ? `${addOns.packages} meal package${addOns.packages === 1 ? '' : 's'}.` : 'No meals offered.',
+      state: 'ok',
+    },
+    event.transport_enabled && !addOns.buses
+      ? { label: 'Stay & travel', detail: 'Transport is on but there are no buses yet.', state: 'warn', fix: `${base}/setup/4` }
+      : {
+          label: 'Stay & travel',
+          detail:
+            [
+              addOns.options ? `${addOns.options} bed option${addOns.options === 1 ? '' : 's'}` : 'No accommodation',
+              event.transport_enabled ? `${addOns.buses} bus${addOns.buses === 1 ? '' : 'es'}` : 'no transport',
+            ].join(', ') + '.',
+          state: 'ok',
+        },
     { label: 'Sabbath pause', detail: 'Comes in a later version.', state: 'later' },
     { label: 'Messages', detail: 'Standard messages are used. Editing them comes later.', state: 'later' },
     organisers
@@ -105,7 +131,7 @@ export function PublishStep({ event, staff, questionCount }: { event: EventRow; 
         description="Step 5 of 5 · check, then open registration"
         actions={
           <Button asChild variant="outline" className="h-10 px-3.5 text-sm">
-            <Link href={`${base}/setup/2`}>← Back</Link>
+            <Link href={`${base}/setup/4`}>← Back</Link>
           </Button>
         }
       />

@@ -90,6 +90,9 @@ export const ERROR_COPY: Record<string, string> = {
   NO_EMAIL: "Walk-ins have no email address, so we can’t email them.",
   NOTE_REQUIRED: "Write a note first.",
   MESSAGE_NOT_FOUND: "We couldn’t find that. It may have been removed.",
+  SEAT_PICKING_OFF: "Your organiser will give you a seat.",
+  BUS_HAS_PASSENGERS: "Move or unassign everyone on this bus first.",
+  CONDUCTOR_ALREADY_STAFF: "{email} already has a staff account. Assign them from Organisers.",
 }
 
 /**
@@ -112,6 +115,26 @@ export const CONSTRAINT_COPY: Record<string, { field: string; copy: string }> = 
   churches_name_not_blank: { field: 'name', copy: 'Enter the church name.' },
   events_reminder_hours_range: { field: 'reminder_hours', copy: 'Enter between 1 and 168 hours.' },
   registration_notes_body_check: { field: 'body', copy: 'Notes can be up to 2,000 characters.' },
+  meal_packages_unique_name: { field: 'name', copy: 'There’s already a package with that name.' },
+  meal_packages_name_not_blank: { field: 'name', copy: 'Enter a package name.' },
+  meal_packages_price_non_negative: { field: 'price', copy: 'The price can’t be negative.' },
+  registrations_meal_package_id_fkey: { field: 'package', copy: 'Attendees have booked this package. Rename it instead.' },
+  payments_target_meal_package_id_fkey: { field: 'package', copy: 'Attendees have booked this package. Rename it instead.' },
+  accommodation_options_unique_name: { field: 'name', copy: 'There’s already an option with that name.' },
+  accommodation_options_name_not_blank: { field: 'name', copy: 'Enter a name.' },
+  accommodation_options_price_non_negative: { field: 'price', copy: 'The price can’t be negative.' },
+  accommodation_options_capacity_positive: { field: 'capacity', copy: 'The limit must be at least 1.' },
+  registrations_accommodation_option_id_fkey: { field: 'option', copy: 'Attendees have booked this option. Rename it instead.' },
+  payments_target_accommodation_option_id_fkey: { field: 'option', copy: 'Attendees have booked this option. Rename it instead.' },
+  accommodation_blocks_unique_name: { field: 'blocks', copy: 'Two rooms have the same name.' },
+  accommodation_blocks_name_not_blank: { field: 'blocks', copy: 'Every room needs a name.' },
+  accommodation_blocks_capacity_positive: { field: 'blocks', copy: 'Every room needs at least 1 bed.' },
+  bed_assignments_block_id_fkey: { field: 'blocks', copy: 'Someone has a bed in this room. Move them first.' },
+  buses_unique_name: { field: 'name', copy: 'There’s already a bus with that name.' },
+  buses_name_not_blank: { field: 'name', copy: 'Enter a name.' },
+  buses_rows_range: { field: 'rows', copy: 'Between 4 and 20 rows.' },
+  buses_seats_left_range: { field: 'seats_left', copy: 'Between 1 and 3 seats.' },
+  buses_seats_right_range: { field: 'seats_right', copy: 'Between 1 and 3 seats.' },
 }
 
 /** The constraint a PostgREST error names, if we have copy for it. */

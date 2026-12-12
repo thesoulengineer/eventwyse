@@ -39,6 +39,12 @@ test('create → form → publish → close and reopen registration', async ({ p
   await expect(page.getByText('Step 2 of 5 · saved as draft')).toBeVisible()
   await page.getByRole('link', { name: 'Continue →' }).click()
 
+  // Steps 3 and 4 are optional: no meals, beds or bus for this event.
+  await expect(page.getByRole('heading', { name: 'Catering' })).toBeVisible()
+  await page.getByRole('link', { name: 'Continue →' }).click()
+  await expect(page.getByRole('heading', { name: 'Stay & travel' })).toBeVisible()
+  await page.getByRole('link', { name: 'Continue →' }).click()
+
   // Step 5: assign the organiser, then publish.
   await expect(page.getByRole('heading', { name: 'Organisers & publish' })).toBeVisible()
   await expect(page.getByText('6 standard + 1 event question.')).toBeVisible()

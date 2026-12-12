@@ -22,10 +22,14 @@ export async function AdminSidebar() {
 
   // RLS returns only the events this person can manage (all of them for super admins).
   const supabase = await createClient()
-  const [{ data: events }, { data: waiting }] = await Promise.all([
-    supabase.from('events').select('id, title, phase, requires_approval').order('starts_at', { ascending: false }),
+  const [{ data: events }, { data: waiting }, { data: packages }, { data: options }] = await Promise.all([
+    supabase.from('events').select('id, title, phase, requires_approval, transport_enabled').order('starts_at', { ascending: false }),
     supabase.from('pop_review_queue').select('event_id'),
+    supabase.from('meal_packages').select('event_id'),
+    supabase.from('accommodation_options').select('event_id'),
   ])
+  const meals = new Set((packages ?? []).map((p) => p.event_id))
+  const beds = new Set((options ?? []).map((o) => o.event_id))
   const proofs = new Map<string, number>()
   for (const w of waiting ?? []) proofs.set(w.event_id!, (proofs.get(w.event_id!) ?? 0) + 1)
 
@@ -41,6 +45,9 @@ export async function AdminSidebar() {
           editable: isEditable(e.phase),
           requiresApproval: e.requires_approval,
           proofsWaiting: proofs.get(e.id) ?? 0,
+          meals: meals.has(e.id),
+          beds: beds.has(e.id),
+          transport: e.transport_enabled,
         }))}
       />
       <div className="mt-auto flex items-center gap-2.5 border-t border-neutral-200 px-2.5 pt-3">

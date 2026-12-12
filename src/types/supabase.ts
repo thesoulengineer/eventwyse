@@ -291,14 +291,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "add_ons_close_at": string | null,"allow_walk_ins": boolean,"bank_account": string | null,"bank_name": string | null,"bus_price": number,"capacity": number,"cover_path": string | null,"created_at": string,"created_by": string | null,"description": string | null,"ends_at": string | null,"id": string,"logo_path": string | null,"next_reg_number": number,"phase": Database["public"]['Enums']["event_phase"],"price": number,"registration_closes_at": string | null,"registration_opens_at": string | null,"reminder_hours": number,"requires_approval": boolean,"slug": string,"starts_at": string,"time_to_pay_hours": number,"title": string,"transport_enabled": boolean,"updated_at": string,"venue": string | null
+                    "add_ons_close_at": string | null,"allow_walk_ins": boolean,"bank_account": string | null,"bank_name": string | null,"bus_price": number,"capacity": number,"cover_path": string | null,"created_at": string,"created_by": string | null,"description": string | null,"ends_at": string | null,"id": string,"logo_path": string | null,"next_reg_number": number,"phase": Database["public"]['Enums']["event_phase"],"price": number,"registration_closes_at": string | null,"registration_opens_at": string | null,"reminder_hours": number,"requires_approval": boolean,"seat_changes_staff_only": boolean,"seat_holds_on": boolean,"seat_self_pick": boolean,"slug": string,"starts_at": string,"time_to_pay_hours": number,"title": string,"transport_enabled": boolean,"updated_at": string,"venue": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "add_ons_close_at"?: string | null,"allow_walk_ins"?: boolean,"bank_account"?: string | null,"bank_name"?: string | null,"bus_price"?: number,"capacity": number,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_at"?: string | null,"id"?: string,"logo_path"?: string | null,"next_reg_number"?: number,"phase"?: Database["public"]['Enums']["event_phase"],"price"?: number,"registration_closes_at"?: string | null,"registration_opens_at"?: string | null,"reminder_hours"?: number,"requires_approval"?: boolean,"slug": string,"starts_at": string,"time_to_pay_hours"?: number,"title": string,"transport_enabled"?: boolean,"updated_at"?: string,"venue"?: string | null
+                    "add_ons_close_at"?: string | null,"allow_walk_ins"?: boolean,"bank_account"?: string | null,"bank_name"?: string | null,"bus_price"?: number,"capacity": number,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_at"?: string | null,"id"?: string,"logo_path"?: string | null,"next_reg_number"?: number,"phase"?: Database["public"]['Enums']["event_phase"],"price"?: number,"registration_closes_at"?: string | null,"registration_opens_at"?: string | null,"reminder_hours"?: number,"requires_approval"?: boolean,"seat_changes_staff_only"?: boolean,"seat_holds_on"?: boolean,"seat_self_pick"?: boolean,"slug": string,"starts_at": string,"time_to_pay_hours"?: number,"title": string,"transport_enabled"?: boolean,"updated_at"?: string,"venue"?: string | null
                   }
                   Update: {
-                    "add_ons_close_at"?: string | null,"allow_walk_ins"?: boolean,"bank_account"?: string | null,"bank_name"?: string | null,"bus_price"?: number,"capacity"?: number,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_at"?: string | null,"id"?: string,"logo_path"?: string | null,"next_reg_number"?: number,"phase"?: Database["public"]['Enums']["event_phase"],"price"?: number,"registration_closes_at"?: string | null,"registration_opens_at"?: string | null,"reminder_hours"?: number,"requires_approval"?: boolean,"slug"?: string,"starts_at"?: string,"time_to_pay_hours"?: number,"title"?: string,"transport_enabled"?: boolean,"updated_at"?: string,"venue"?: string | null
+                    "add_ons_close_at"?: string | null,"allow_walk_ins"?: boolean,"bank_account"?: string | null,"bank_name"?: string | null,"bus_price"?: number,"capacity"?: number,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_at"?: string | null,"id"?: string,"logo_path"?: string | null,"next_reg_number"?: number,"phase"?: Database["public"]['Enums']["event_phase"],"price"?: number,"registration_closes_at"?: string | null,"registration_opens_at"?: string | null,"reminder_hours"?: number,"requires_approval"?: boolean,"seat_changes_staff_only"?: boolean,"seat_holds_on"?: boolean,"seat_self_pick"?: boolean,"slug"?: string,"starts_at"?: string,"time_to_pay_hours"?: number,"title"?: string,"transport_enabled"?: boolean,"updated_at"?: string,"venue"?: string | null
                   }
                   Relationships: [
                     {
@@ -677,14 +677,14 @@ isOneToOne: false
                   ]
                 },"registrations": {
                   Row: {
-                    "accommodation_option_id": string | null,"accommodation_paid": number,"bus_paid": number,"confirmed_at": string | null,"created_at": string,"date_of_birth": string,"event_id": string,"full_name": string,"gender": Database["public"]['Enums']["gender"],"guardian_name": string | null,"guardian_phone": string | null,"home_church": string | null,"id": string,"is_walk_in": boolean,"meal_package_id": string | null,"meals_paid": number,"reg_number": number,"status": Database["public"]['Enums']["registration_status"],"ticket_token": string | null,"updated_at": string,"user_id": string | null,"wants_bus": boolean,"whatsapp": string
+                    "accommodation_option_id": string | null,"accommodation_paid": number,"badge_role": Database["public"]['Enums']["badge_role"],"bus_paid": number,"confirmed_at": string | null,"created_at": string,"date_of_birth": string,"event_id": string,"full_name": string,"gender": Database["public"]['Enums']["gender"],"guardian_name": string | null,"guardian_phone": string | null,"home_church": string | null,"id": string,"is_walk_in": boolean,"meal_package_id": string | null,"meals_paid": number,"reg_number": number,"status": Database["public"]['Enums']["registration_status"],"ticket_token": string | null,"updated_at": string,"user_id": string | null,"wants_bus": boolean,"whatsapp": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accommodation_option_id"?: string | null,"accommodation_paid"?: number,"bus_paid"?: number,"confirmed_at"?: string | null,"created_at"?: string,"date_of_birth": string,"event_id": string,"full_name": string,"gender": Database["public"]['Enums']["gender"],"guardian_name"?: string | null,"guardian_phone"?: string | null,"home_church"?: string | null,"id"?: string,"is_walk_in"?: boolean,"meal_package_id"?: string | null,"meals_paid"?: number,"reg_number": number,"status": Database["public"]['Enums']["registration_status"],"ticket_token"?: string | null,"updated_at"?: string,"user_id"?: string | null,"wants_bus"?: boolean,"whatsapp": string
+                    "accommodation_option_id"?: string | null,"accommodation_paid"?: number,"badge_role"?: Database["public"]['Enums']["badge_role"],"bus_paid"?: number,"confirmed_at"?: string | null,"created_at"?: string,"date_of_birth": string,"event_id": string,"full_name": string,"gender": Database["public"]['Enums']["gender"],"guardian_name"?: string | null,"guardian_phone"?: string | null,"home_church"?: string | null,"id"?: string,"is_walk_in"?: boolean,"meal_package_id"?: string | null,"meals_paid"?: number,"reg_number": number,"status": Database["public"]['Enums']["registration_status"],"ticket_token"?: string | null,"updated_at"?: string,"user_id"?: string | null,"wants_bus"?: boolean,"whatsapp": string
                   }
                   Update: {
-                    "accommodation_option_id"?: string | null,"accommodation_paid"?: number,"bus_paid"?: number,"confirmed_at"?: string | null,"created_at"?: string,"date_of_birth"?: string,"event_id"?: string,"full_name"?: string,"gender"?: Database["public"]['Enums']["gender"],"guardian_name"?: string | null,"guardian_phone"?: string | null,"home_church"?: string | null,"id"?: string,"is_walk_in"?: boolean,"meal_package_id"?: string | null,"meals_paid"?: number,"reg_number"?: number,"status"?: Database["public"]['Enums']["registration_status"],"ticket_token"?: string | null,"updated_at"?: string,"user_id"?: string | null,"wants_bus"?: boolean,"whatsapp"?: string
+                    "accommodation_option_id"?: string | null,"accommodation_paid"?: number,"badge_role"?: Database["public"]['Enums']["badge_role"],"bus_paid"?: number,"confirmed_at"?: string | null,"created_at"?: string,"date_of_birth"?: string,"event_id"?: string,"full_name"?: string,"gender"?: Database["public"]['Enums']["gender"],"guardian_name"?: string | null,"guardian_phone"?: string | null,"home_church"?: string | null,"id"?: string,"is_walk_in"?: boolean,"meal_package_id"?: string | null,"meals_paid"?: number,"reg_number"?: number,"status"?: Database["public"]['Enums']["registration_status"],"ticket_token"?: string | null,"updated_at"?: string,"user_id"?: string | null,"wants_bus"?: boolean,"whatsapp"?: string
                   }
                   Relationships: [
                     {
@@ -919,6 +919,9 @@ isOneToOne: false
               "gender_rule": Database["public"]['Enums']["gender_rule"],"name": string,"option_id": string,"places_left": number,"price": number
             }[]
                            },
+"accommodation_summary":
+{ Args: { "p_event_id": string }; Returns: Json
+                           },
 "add_registration_note":
 { Args: { "p_body": string,"p_registration_id": string }; Returns: {
               "author_id": string | null,
@@ -947,6 +950,7 @@ isOneToOne: false
 { Args: { "p_approve": boolean,"p_reason"?: string,"p_registration_id": string }; Returns: {
               "accommodation_option_id": string | null,
 "accommodation_paid": number,
+"badge_role": Database["public"]['Enums']["badge_role"],
 "bus_paid": number,
 "confirmed_at": string | null,
 "created_at": string,
@@ -992,9 +996,19 @@ isOneToOne: false
 "auto_assign_beds":
 { Args: { "p_event_id": string }; Returns: number
                            },
+"badge_list":
+{ Args: { "p_event_id": string }; Returns: {
+              "badge_role": Database["public"]['Enums']["badge_role"],"full_name": string,"home_church": string,"reg_number": string,"registration_id": string,"ticket_token": string
+            }[]
+                           },
 "beds_waiting":
 { Args: { "p_event_id": string }; Returns: {
               "accommodation": string,"confirmed_at": string,"full_name": string,"gender": Database["public"]['Enums']["gender"],"reg_number": string,"registration_id": string
+            }[]
+                           },
+"block_beds":
+{ Args: { "p_block_id": string }; Returns: {
+              "bed_number": number,"full_name": string,"gender": Database["public"]['Enums']["gender"],"reg_number": string,"registration_id": string
             }[]
                            },
 "broadcast_recipients":
@@ -1020,6 +1034,7 @@ isOneToOne: false
 { Args: { "p_registration_id": string }; Returns: {
               "accommodation_option_id": string | null,
 "accommodation_paid": number,
+"badge_role": Database["public"]['Enums']["badge_role"],
 "bus_paid": number,
 "confirmed_at": string | null,
 "created_at": string,
@@ -1048,6 +1063,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"catering_summary":
+{ Args: { "p_event_id": string }; Returns: Json
+                           },
 "claim_messages":
 { Args: { "p_limit"?: number }; Returns: {
               "attempts": number,"body": string,"channel": Database["public"]['Enums']["message_channel"],"email": string,"event_id": string,"event_slug": string,"id": string,"registration_id": string,"subject": string,"template_key": Database["public"]['Enums']["message_key"],"ticket_token": string,"variables": Json
@@ -1141,6 +1159,7 @@ isOneToOne: false
 { Args: { "p_notes"?: string,"p_registration_id": string }; Returns: {
               "accommodation_option_id": string | null,
 "accommodation_paid": number,
+"badge_role": Database["public"]['Enums']["badge_role"],
 "bus_paid": number,
 "confirmed_at": string | null,
 "created_at": string,
@@ -1173,6 +1192,7 @@ isOneToOne: false
 { Args: { "p_accommodation_option_id"?: string,"p_answers"?: Json,"p_details": Json,"p_event_id": string,"p_meal_package_id"?: string,"p_notes"?: string,"p_wants_bus"?: boolean }; Returns: {
               "accommodation_option_id": string | null,
 "accommodation_paid": number,
+"badge_role": Database["public"]['Enums']["badge_role"],
 "bus_paid": number,
 "confirmed_at": string | null,
 "created_at": string,
@@ -1205,6 +1225,7 @@ isOneToOne: false
 { Args: { "p_accommodation_option_id"?: string,"p_answers"?: Json,"p_details": Json,"p_event_id": string,"p_meal_package_id"?: string,"p_wants_bus"?: boolean }; Returns: {
               "accommodation_option_id": string | null,
 "accommodation_paid": number,
+"badge_role": Database["public"]['Enums']["badge_role"],
 "bus_paid": number,
 "confirmed_at": string | null,
 "created_at": string,
@@ -1233,6 +1254,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"invite_conductor":
+{ Args: { "p_bus_id": string,"p_email": string }; Returns: {
+              "email": string,"expires_at": string,"has_account": boolean,"invite_id": string,"token": string
+            }[]
+                           },
 "is_super_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -1368,6 +1394,39 @@ isOneToOne: false
 "send_payment_reminders_now":
 { Args: { "p_event_id": string }; Returns: number
                            },
+"set_badge_role":
+{ Args: { "p_registration_id": string,"p_role": Database["public"]['Enums']["badge_role"] }; Returns: {
+              "accommodation_option_id": string | null,
+"accommodation_paid": number,
+"badge_role": Database["public"]['Enums']["badge_role"],
+"bus_paid": number,
+"confirmed_at": string | null,
+"created_at": string,
+"date_of_birth": string,
+"event_id": string,
+"full_name": string,
+"gender": Database["public"]['Enums']["gender"],
+"guardian_name": string | null,
+"guardian_phone": string | null,
+"home_church": string | null,
+"id": string,
+"is_walk_in": boolean,
+"meal_package_id": string | null,
+"meals_paid": number,
+"reg_number": number,
+"status": Database["public"]['Enums']["registration_status"],
+"ticket_token": string | null,
+"updated_at": string,
+"user_id": string | null,
+"wants_bus": boolean,
+"whatsapp": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "registrations"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "set_event_phase":
 { Args: { "p_event_id": string,"p_notify"?: boolean,"p_phase": Database["public"]['Enums']["event_phase"] }; Returns: {
               "add_ons_close_at": string | null,
@@ -1390,6 +1449,9 @@ isOneToOne: false
 "registration_opens_at": string | null,
 "reminder_hours": number,
 "requires_approval": boolean,
+"seat_changes_staff_only": boolean,
+"seat_holds_on": boolean,
+"seat_self_pick": boolean,
 "slug": string,
 "starts_at": string,
 "time_to_pay_hours": number,
@@ -1455,6 +1517,9 @@ isOneToOne: false
 "sync_scans":
 { Args: { "p_event_id": string,"p_rows": Json }; Returns: Json
                            },
+"transport_summary":
+{ Args: { "p_event_id": string }; Returns: Json
+                           },
 "unassign_bed":
 { Args: { "p_registration_id": string }; Returns: undefined
                            },
@@ -1483,6 +1548,9 @@ isOneToOne: false
 "registration_opens_at": string | null,
 "reminder_hours": number,
 "requires_approval": boolean,
+"seat_changes_staff_only": boolean,
+"seat_holds_on": boolean,
+"seat_self_pick": boolean,
 "slug": string,
 "starts_at": string,
 "time_to_pay_hours": number,
@@ -1499,7 +1567,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "event_phase": "draft"|"registration_open"|"registration_closed"|"add_ons_closed"|"event_day"|"wrapped_up","gender": "female"|"male","gender_rule": "none"|"women"|"men"|"same_gender","help_desk_kind": "late_payment"|"walk_in"|"badge_reprint"|"scan_problem"|"other","help_desk_status": "open"|"resolved","meal_type": "breakfast"|"lunch"|"supper","message_channel": "email"|"whatsapp","message_key": "seat_held"|"payment_reminder"|"pop_rejected"|"ticket_issued"|"bus_details"|"declined"|"pop_received"|"expired"|"cancelled"|"phase_notice"|"broadcast"|"direct","message_status": "queued"|"sent"|"failed"|"cancelled","payment_kind": "registration"|"meals"|"bus"|"accommodation","payment_method": "bank_transfer"|"help_desk","payment_status": "awaiting_payment"|"pop_submitted"|"accepted"|"expired"|"cancelled","proof_status": "submitted"|"accepted"|"rejected","question_type": "short_text"|"long_text"|"single_choice"|"multiple_choice"|"yes_no"|"date"|"number"|"file","registration_status": "registered"|"awaiting_payment"|"pop_submitted"|"pending_approval"|"confirmed"|"expired"|"cancelled","scan_kind": "gate"|"meal"|"board","staff_role": "super_admin"|"organiser"|"checkin"
+            "badge_role": "attendee"|"leader"|"volunteer"|"speaker","event_phase": "draft"|"registration_open"|"registration_closed"|"add_ons_closed"|"event_day"|"wrapped_up","gender": "female"|"male","gender_rule": "none"|"women"|"men"|"same_gender","help_desk_kind": "late_payment"|"walk_in"|"badge_reprint"|"scan_problem"|"other","help_desk_status": "open"|"resolved","meal_type": "breakfast"|"lunch"|"supper","message_channel": "email"|"whatsapp","message_key": "seat_held"|"payment_reminder"|"pop_rejected"|"ticket_issued"|"bus_details"|"declined"|"pop_received"|"expired"|"cancelled"|"phase_notice"|"broadcast"|"direct","message_status": "queued"|"sent"|"failed"|"cancelled","payment_kind": "registration"|"meals"|"bus"|"accommodation","payment_method": "bank_transfer"|"help_desk","payment_status": "awaiting_payment"|"pop_submitted"|"accepted"|"expired"|"cancelled","proof_status": "submitted"|"accepted"|"rejected","question_type": "short_text"|"long_text"|"single_choice"|"multiple_choice"|"yes_no"|"date"|"number"|"file","registration_status": "registered"|"awaiting_payment"|"pop_submitted"|"pending_approval"|"confirmed"|"expired"|"cancelled","scan_kind": "gate"|"meal"|"board","staff_role": "super_admin"|"organiser"|"checkin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1619,7 +1687,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "event_phase": ["draft", "registration_open", "registration_closed", "add_ons_closed", "event_day", "wrapped_up"],"gender": ["female", "male"],"gender_rule": ["none", "women", "men", "same_gender"],"help_desk_kind": ["late_payment", "walk_in", "badge_reprint", "scan_problem", "other"],"help_desk_status": ["open", "resolved"],"meal_type": ["breakfast", "lunch", "supper"],"message_channel": ["email", "whatsapp"],"message_key": ["seat_held", "payment_reminder", "pop_rejected", "ticket_issued", "bus_details", "declined", "pop_received", "expired", "cancelled", "phase_notice", "broadcast", "direct"],"message_status": ["queued", "sent", "failed", "cancelled"],"payment_kind": ["registration", "meals", "bus", "accommodation"],"payment_method": ["bank_transfer", "help_desk"],"payment_status": ["awaiting_payment", "pop_submitted", "accepted", "expired", "cancelled"],"proof_status": ["submitted", "accepted", "rejected"],"question_type": ["short_text", "long_text", "single_choice", "multiple_choice", "yes_no", "date", "number", "file"],"registration_status": ["registered", "awaiting_payment", "pop_submitted", "pending_approval", "confirmed", "expired", "cancelled"],"scan_kind": ["gate", "meal", "board"],"staff_role": ["super_admin", "organiser", "checkin"]
+            "badge_role": ["attendee", "leader", "volunteer", "speaker"],"event_phase": ["draft", "registration_open", "registration_closed", "add_ons_closed", "event_day", "wrapped_up"],"gender": ["female", "male"],"gender_rule": ["none", "women", "men", "same_gender"],"help_desk_kind": ["late_payment", "walk_in", "badge_reprint", "scan_problem", "other"],"help_desk_status": ["open", "resolved"],"meal_type": ["breakfast", "lunch", "supper"],"message_channel": ["email", "whatsapp"],"message_key": ["seat_held", "payment_reminder", "pop_rejected", "ticket_issued", "bus_details", "declined", "pop_received", "expired", "cancelled", "phase_notice", "broadcast", "direct"],"message_status": ["queued", "sent", "failed", "cancelled"],"payment_kind": ["registration", "meals", "bus", "accommodation"],"payment_method": ["bank_transfer", "help_desk"],"payment_status": ["awaiting_payment", "pop_submitted", "accepted", "expired", "cancelled"],"proof_status": ["submitted", "accepted", "rejected"],"question_type": ["short_text", "long_text", "single_choice", "multiple_choice", "yes_no", "date", "number", "file"],"registration_status": ["registered", "awaiting_payment", "pop_submitted", "pending_approval", "confirmed", "expired", "cancelled"],"scan_kind": ["gate", "meal", "board"],"staff_role": ["super_admin", "organiser", "checkin"]
           }
         }
 } as const

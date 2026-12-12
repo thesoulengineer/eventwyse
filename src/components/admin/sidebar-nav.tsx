@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { CalendarDays, Church, CircleCheck, FileCheck2, FileText, LayoutDashboard, List, ListChecks, MessageSquare, Settings, Users } from 'lucide-react'
+import { BedDouble, Bus, CalendarDays, Church, CircleCheck, FileCheck2, FileText, IdCard, LayoutDashboard, List, ListChecks, MessageSquare, Settings, Users, UtensilsCrossed } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const ICONS = {
@@ -17,6 +17,10 @@ const ICONS = {
   approvals: CircleCheck,
   registrations: List,
   messages: MessageSquare,
+  transport: Bus,
+  catering: UtensilsCrossed,
+  accommodation: BedDouble,
+  badges: IdCard,
 }
 
 type Item = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean; badge?: number }
@@ -53,7 +57,16 @@ export function SidebarNav({ items }: { items: Item[] }) {
   )
 }
 
-type EventOption = { id: string; title: string; editable: boolean; requiresApproval: boolean; proofsWaiting: number }
+type EventOption = {
+  id: string
+  title: string
+  editable: boolean
+  requiresApproval: boolean
+  proofsWaiting: number
+  meals: boolean
+  beds: boolean
+  transport: boolean
+}
 
 const EVENT_PATH = /^\/admin\/events\/([0-9a-f-]{36})(?:\/|$)/
 
@@ -65,12 +78,18 @@ export function EventNav({ events, isSuperAdmin }: { events: EventOption[]; isSu
   const current = events.find((e) => e.id === id)
   if (!id || !current) return null
   const base = `/admin/events/${id}`
+  const setup = isSuperAdmin && current.editable
   const items: Item[] = [
     { href: base, label: 'Overview', icon: 'overview', exact: true },
     { href: `${base}/review`, label: 'PoP review', icon: 'review', badge: current.proofsWaiting },
     ...(current.requiresApproval ? [{ href: `${base}/approvals`, label: 'Approvals', icon: 'approvals' as const }] : []),
     { href: `${base}/registrations`, label: 'Registrations', icon: 'registrations' },
+    // Add-on screens show when the event offers them; super admins also see them while setting up.
+    ...(current.transport || setup ? [{ href: `${base}/transport`, label: 'Transport', icon: 'transport' as const }] : []),
+    ...(current.meals || setup ? [{ href: `${base}/catering`, label: 'Catering', icon: 'catering' as const }] : []),
+    ...(current.beds || setup ? [{ href: `${base}/accommodation`, label: 'Accommodation', icon: 'accommodation' as const }] : []),
     { href: `${base}/messages`, label: 'Messages', icon: 'messages' },
+    { href: `${base}/badges`, label: 'Badges', icon: 'badges' },
     ...(isSuperAdmin && current.editable ? [{ href: `${base}/setup/2`, label: 'Registration form', icon: 'form' as const }] : []),
     { href: `${base}/settings`, label: 'Settings', icon: 'settings' },
   ]

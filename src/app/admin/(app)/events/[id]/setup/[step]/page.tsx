@@ -1,18 +1,19 @@
 import { Suspense } from 'react'
-import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { requireSuperAdmin } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { basicsFromEvent } from '@/lib/event-form'
 import { isEditable } from '@/lib/phases'
-import { Button } from '@/components/ui/button'
-import { PageHeader } from '@/components/admin/page-header'
 import { TableSkeleton } from '@/components/admin/table-skeleton'
-import { WizardStepper, WIZARD_STEPS, nextStep, previousStep } from '@/components/admin/wizard-stepper'
 import { loadEvent } from '../../../load'
 import { BasicsForm } from '../../../basics-form'
 import { FormBuilder, type Question } from './form-builder'
 import { PublishStep, type StaffOption } from './publish-step'
+import { CateringSetup, type Slot } from './catering-setup'
+import { StaySetup } from './stay-setup'
+import { eventDays } from '@/lib/add-ons'
+import { toLocalDate } from '@/lib/datetime'
+import { optionRows } from '../../accommodation/summary'
 
 export default function SetupStepPage(props: PageProps<'/admin/events/[id]/setup/[step]'>) {
   return (
@@ -59,42 +60,58 @@ async function SetupStep({ params }: { params: PageProps<'/admin/events/[id]/set
     )
   }
 
-  if (step === 3 || step === 4) {
-    const s = WIZARD_STEPS[step - 1]
+  if (step === 3) {
+    const [{ data: slots }, { data: packages }, { data: links }, { data: regs }] = await Promise.all([
+      supabase.from('meal_slots').select('id, day, meal').eq('event_id', id).order('day').order('meal'),
+      supabase.from('meal_packages').select('id, name, price, sort_order').eq('event_id', id).order('sort_order').order('name'),
+      supabase.from('meal_package_slots').select('package_id, meal_slot_id, meal_packages!inner(event_id)').eq('meal_packages.event_id', id),
+      supabase.from('registrations').select('meal_package_id').eq('event_id', id).not('meal_package_id', 'is', null),
+    ])
     return (
-      <>
-        <PageHeader
-          title={s.name}
-          description={`Step ${step} of 5 · optional`}
-          actions={
-            <>
-              <Button asChild variant="outline" className="h-10 px-3.5 text-sm">
-                <Link href={`/admin/events/${id}/setup/${previousStep(step)}`}>← Back</Link>
-              </Button>
-              <Button asChild className="h-10 px-3.5 text-sm">
-                <Link href={`/admin/events/${id}/setup/${nextStep(step)}`}>Continue →</Link>
-              </Button>
-            </>
-          }
-        />
-        <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
-          <WizardStepper current={step} eventId={id} />
-          <div className="flex flex-col items-start gap-2 self-start rounded-lg border border-dashed border-neutral-300 bg-white p-6 text-neutral-600">
-            <p className="font-medium text-neutral-900">Coming soon</p>
-            <p>
-              {step === 3 ? 'Meal packages' : 'Accommodation and buses'} arrive with add-ons. You can publish without them and add them
-              later.
-            </p>
-          </div>
-        </div>
-      </>
+      <CateringSetup
+        eventId={id}
+        days={eventDays(event.starts_at, event.ends_at)}
+        slots={(slots ?? []) as Slot[]}
+        packages={(packages ?? []).map((p) => ({
+          id: p.id,
+          name: p.name,
+          price: Number(p.price),
+          slotIds: (links ?? []).filter((l) => l.package_id === p.id).map((l) => l.meal_slot_id),
+          sold: (regs ?? []).filter((r) => r.meal_package_id === p.id).length,
+        }))}
+        closeDate={toLocalDate(event.add_ons_close_at)}
+      />
+    )
+  }
+
+  if (step === 4) {
+    const [{ data: summary }, { data: buses }] = await Promise.all([
+      supabase.rpc('accommodation_summary', { p_event_id: id }),
+      supabase
+        .from('buses')
+        .select('id, name, rows, seats_left, seats_right, seat_count, pickup_point, departs_at')
+        .eq('event_id', id)
+        .order('name'),
+    ])
+    return (
+      <StaySetup
+        eventId={id}
+        options={optionRows(summary)}
+        transport={event.transport_enabled}
+        busPrice={Number(event.bus_price)}
+        buses={buses ?? []}
+        closeDate={toLocalDate(event.add_ons_close_at)}
+      />
     )
   }
 
   // Step 5: organisers & publish
-  const [{ data: directory }, { count: questionCount }] = await Promise.all([
+  const [{ data: directory }, { count: questionCount }, { count: packages }, { count: options }, { count: buses }] = await Promise.all([
     supabase.rpc('staff_directory'),
     supabase.from('event_questions').select('id', { count: 'exact', head: true }).eq('event_id', id),
+    supabase.from('meal_packages').select('id', { count: 'exact', head: true }).eq('event_id', id),
+    supabase.from('accommodation_options').select('id', { count: 'exact', head: true }).eq('event_id', id),
+    supabase.from('buses').select('id', { count: 'exact', head: true }).eq('event_id', id),
   ])
   const staff: StaffOption[] = (directory ?? [])
     .filter((p) => p.kind === 'person' && p.profile_id && (p.staff_role === 'organiser' || p.staff_role === 'checkin'))
@@ -111,5 +128,12 @@ async function SetupStep({ params }: { params: PageProps<'/admin/events/[id]/set
     })
     .sort((a, b) => Number(b.role === 'organiser') - Number(a.role === 'organiser') || a.name.localeCompare(b.name))
 
-  return <PublishStep event={event} staff={staff} questionCount={questionCount ?? 0} />
+  return (
+    <PublishStep
+      event={event}
+      staff={staff}
+      questionCount={questionCount ?? 0}
+      addOns={{ packages: packages ?? 0, options: options ?? 0, buses: buses ?? 0 }}
+    />
+  )
 }

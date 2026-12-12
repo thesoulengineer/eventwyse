@@ -334,6 +334,16 @@ begin
   perform public.request_add_on_change(v_regs[17], 'meals', 'f0000000-0000-4000-8000-000000000001');
   perform pg_temp.submit(v_regs[17], 'meals-1.png');
 
+  -- Slice 4: seats for two of the three confirmed bus riders (18, 21; 24 has
+  -- none yet), badge roles, and 25 waiting for a bed.
+  perform pg_temp.act(c_org, true);
+  perform public.move_seat(v_regs[18], 'b0000000-0000-4000-8000-000000000001', 7);
+  perform public.move_seat(v_regs[21], 'b0000000-0000-4000-8000-000000000002', 3);
+  perform public.set_badge_role(v_regs[16], 'leader');
+  perform public.set_badge_role(v_regs[19], 'leader');
+  perform public.set_badge_role(v_regs[20], 'speaker');
+  perform public.unassign_bed(v_regs[25]);
+
   -- 26-28 expired (deadline passed), 29-30 cancelled.
   update public.payments set due_at = now() - interval '1 minute' where registration_id = any (v_regs[26:28]);
   perform set_config('request.jwt.claims', '', false);  -- pg_cron runs this with no user

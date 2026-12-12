@@ -73,15 +73,15 @@ REG numbers are **per event** (`registrations.reg_number`, shown with `reg_code(
 | Table | What | App can |
 |---|---|---|
 | `profiles` | id, email, full_name, staff_role, and last-used pre-fill values: whatsapp, date_of_birth, gender, home_church | Read own; super admins read all; managers read their attendees. Update own full_name, date_of_birth, gender, home_church, whatsapp (column grants). `staff_role` only through `set_staff_role`. |
-| `events` | title, slug, description, venue, starts_at, ends_at, capacity, price, requires_approval, time_to_pay_hours, reminder_hours (1–168, default 24; slice 3), transport_enabled, bus_price, allow_walk_ins, phase, registration_opens_at, registration_closes_at, add_ons_close_at, bank_name, bank_account, cover_path, logo_path | Anyone reads non-draft events (anon gets a column subset without bank details or `registration_opens_at`; `public_events` view). **Direct write: super admins** (insert/update on listed columns, not `phase`), until Event Day. Organisers change settings through `update_event_settings`. Checks: `events_opens_before_closes`, `events_closes_before_start` (`registration_closes_at <= starts_at`), `events_add_ons_close_before_start`. The slug can't change after publishing (`SLUG_LOCKED`). |
+| `events` | title, slug, description, venue, starts_at, ends_at, capacity, price, requires_approval, time_to_pay_hours, reminder_hours (1–168, default 24; slice 3), transport_enabled, bus_price, seat_self_pick, seat_holds_on, seat_changes_staff_only (D13, all default true; slice 4), allow_walk_ins, phase, registration_opens_at, registration_closes_at, add_ons_close_at, bank_name, bank_account, cover_path, logo_path | Anyone reads non-draft events (anon gets a column subset without bank details or `registration_opens_at`; `public_events` view). **Direct write: super admins** (insert/update on listed columns, not `phase`), until Event Day. Organisers change settings through `update_event_settings`. Checks: `events_opens_before_closes`, `events_closes_before_start` (`registration_closes_at <= starts_at`), `events_add_ons_close_before_start`. The slug can't change after publishing (`SLUG_LOCKED`). |
 | `event_staff` | event_id + profile_id + stations (`gate`, `meal`, `board:*`, `board:<bus_id>`; empty for organisers) | **Direct write: super admins** (insert, delete, update `stations`), only for profiles whose role is organiser or checkin. Prefer `set_event_staff`. Audited by trigger (`staff.assigned`, `staff.unassigned`, `staff.stations_changed`). |
 | `staff_invites` | email, staff_role, event_ids, stations, invited_by, expires_at (7 days), accepted_at, revoked_at, token_hash | Nothing directly (no grants). Read through `staff_directory()` / `my_staff_invite()`; the server looks invites up by `token_hash` with the service role. |
 | `event_questions` | label, help_text, type, options, required, show_if, sort_order, is_dietary | Public with the event. **Direct write: super admins**, until Event Day. The type is locked once the question has answers (`QUESTION_LOCKED`); an answered question can't be deleted (23503 on `answers_question_id_fkey`). |
 | `meal_slots`, `meal_packages`, `meal_package_slots` | Meals per day and the packages that include them | Public with the event. **Direct write: super admins**, until Event Day. |
 | `accommodation_options`, `accommodation_blocks` | What attendees book; blocks are rooms/dorms with beds | Options public. **Direct write: super admins**, until Event Day. |
-| `buses`, `bus_held_seats` | Layout (rows × seats_left + seats_right), departs_at, pickup_point, conductor_name/phone; seats held back | **Direct write: managers** (`can_manage_event`), until Event Day |
+| `buses`, `bus_held_seats` | Layout (rows × seats_left + seats_right), departs_at, pickup_point, conductor_name/phone; seats held back. A bus with seated passengers can't be deleted (`BUS_HAS_PASSENGERS`, slice 4) | **Direct write: managers** (`can_manage_event`), until Event Day |
 | `message_templates` | Per key and channel; `event_id null` = workspace default, an event row overrides it | **Direct write: managers** for their events; super admins for defaults. Editable on Event Day. |
-| `registrations` | reg_number, status, the step-1 details (full_name, whatsapp, date_of_birth, gender, home_church, and guardian_name, guardian_phone for under-18s, D5), add-ons booked (meal_package_id, wants_bus, accommodation_option_id) and amounts paid for each, ticket_token, confirmed_at, is_walk_in | Read own, managers read the event's. No writes. |
+| `registrations` | reg_number, status, the step-1 details (full_name, whatsapp, date_of_birth, gender, home_church, and guardian_name, guardian_phone for under-18s, D5), add-ons booked (meal_package_id, wants_bus, accommodation_option_id) and amounts paid for each, ticket_token, confirmed_at, is_walk_in, badge_role (`attendee`/`leader`/`volunteer`/`speaker`, D10; slice 4, set with `set_badge_role`) | Read own, managers read the event's. No writes. |
 | `answers` | registration_id, question_id, value (jsonb) | Read own / managers |
 | `payments` | kind, amount_due, line_items (jsonb `[{label, amount}]`), reference, status, method, due_at, remaining_seconds_at_submit, target add-on | Read own / managers |
 | `proofs` | payment_id, storage_path, amount, uploaded_at, status, rejection_reason, reviewed_by, reviewed_at. Every upload is kept. | Read own / managers |
@@ -188,7 +188,22 @@ Locally, call the route yourself (`curl -X POST -H "Authorization: Bearer $OUTBO
 | `meal_headcounts(p_event_id)` | Managers | Per meal slot: headcount and dietary totals (logged) |
 | `export_registrations(p_event_id)` | Managers | One row per registration, answers as jsonb (logged) |
 | `beds_waiting`, `room_list`, `assign_bed`, `unassign_bed`, `auto_assign_beds` | Managers | Accommodation |
-| `pick_seat` (owner, once, bus paid), `move_seat`, `unassign_seat`, `bus_seat_map`, `bus_manifest` | See migration 14 | Transport |
+| `pick_seat` (owner, bus paid; switches below), `move_seat`, `unassign_seat`, `bus_seat_map`, `bus_manifest` | See migration 14 and slice 4 | Transport |
+
+### Add-ons (slice 4, migration `20261214000001`)
+
+| Function | Who | Does |
+|---|---|---|
+| `set_badge_role(p_registration_id, p_role)` | Managers | Sets `registrations.badge_role` (D10); audits `registration.badge_role_changed`. |
+| `pick_seat(p_registration_id, p_bus_id, p_seat_number)` | Owner | Same signature. Self-pick off → `SEAT_PICKING_OFF`. Holds off → held seats can be picked. Changes not staff-only → the owner can pick again until add-ons close (`ADD_ONS_CLOSED`), audited `seat.changed`; otherwise `SEAT_ALREADY_CHOSEN`. |
+| `bus_seat_map(p_bus_id)` | As before (migration 14) | With holds off, attendees see held seats as free; staff still see `held`. |
+| `update_event_settings` | Managers | Also takes `seat_self_pick`, `seat_holds_on`, `seat_changes_staff_only`. |
+| `invite_conductor(p_bus_id, p_email)` | Managers of the bus's event (D14) | Returns `invite_id, email, expires_at, has_account, token`. An existing volunteer gets `board:<bus_id>` added to their stations (token null); an open volunteer invite is merged; an organiser, super admin or other open staff invite → `ALREADY_STAFF`. Audited. The app emails the link (`StaffInviteEmail`). |
+| `catering_summary(p_event_id)` | Managers | jsonb: eating, meals_to_serve, meal_income, upgrades_waiting, slots[] (headcount, dietary), packages[] (sold), dietary_question, dietary. |
+| `accommodation_summary(p_event_id)` | Managers | jsonb: options[] (booked, confirmed, beds), blocks[] (assigned, gender), waiting. |
+| `block_beds(p_block_id)` | Managers | Every bed in a room with who has it. |
+| `transport_summary(p_event_id)` | Managers | jsonb: buses[] (taken, held, free), riders, without_seat[]. |
+| `badge_list(p_event_id)` | Managers | Confirmed registrations: registration_id, reg_number, full_name, home_church, badge_role, ticket_token. The barcode is Code 128 of `ticket_token`, drawn server-side (`src/lib/barcode.ts`). |
 
 ### Event Day
 
@@ -241,6 +256,9 @@ Supabase returns `error.message` = code, `error.details` = readable detail. Uniq
 | `SEAT_TAKEN`, `BED_TAKEN` | Someone just took that one. Pick another. |
 | `SEAT_NOT_FOUND`, `SEAT_HELD`, `BED_NOT_FOUND`, `BUS_SEATING_DISABLED` | That seat isn't available. |
 | `SEAT_ALREADY_CHOSEN` | You've already chosen your seat. Ask an organiser to move it. |
+| `SEAT_PICKING_OFF` | Your organiser will give you a seat. |
+| `BUS_HAS_PASSENGERS` | Move or unassign everyone on this bus first. |
+| `ALREADY_STAFF` from `invite_conductor` | {email} already has a staff account. Assign them from Organisers. (`CONDUCTOR_ALREADY_STAFF` in `errors.ts`) |
 | `BUS_NOT_BOOKED` | Add the bus to your registration first. |
 | `LAYOUT_CUTS_SEATS`, `CAPACITY_CUTS_BEDS` | Someone is already in a seat or bed this change would remove. Move them first. |
 | `BUS_EVENT_FIXED`, `SLOT_EVENT_MISMATCH`, `INVALID_SHOW_IF` | Something went wrong. Try again. (log it) |
@@ -322,3 +340,8 @@ Test every new function with pgTAP (`supabase/tests/NN_*.sql`, run with `supabas
 - ~~**D7**~~ Decided 12 Dec 2026: keep it as built. Paid events never wait for approval; "Approve each registration" applies to free events only (the switch says so).
 - ~~**D8**~~ Decided 12 Dec 2026: per-event `events.reminder_hours`, default 24, set on the Messages screen.
 - ~~**D9**~~ Decided 12 Dec 2026: publishing is super admin only; organisers can move back one phase too (reopen registration), except back into draft.
+- ~~**D10**~~ Decided 12 Dec 2026: badge roles (Attendee, Leader, Volunteer, Speaker) set by organisers per registration, `registrations.badge_role` (built in slice 4).
+- ~~**D11**~~ Decided 12 Dec 2026: no badge printed tracking.
+- ~~**D12**~~ Decided 12 Dec 2026: badges carry name, role, church and barcode, under a role-coloured band with the event name, dates and venue; meals are checked at the scan.
+- ~~**D13**~~ Decided 12 Dec 2026: three event seat switches (`seat_self_pick`, `seat_holds_on`, `seat_changes_staff_only`, default on) that `pick_seat` respects (built in slice 4).
+- ~~**D14**~~ Decided 12 Dec 2026: organisers can invite a conductor limited to one bus of their event, `invite_conductor` (built in slice 4).
