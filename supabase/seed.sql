@@ -71,8 +71,27 @@ insert into public.events (
    '2027-03-12 09:00+02', '2027-03-12 17:00+02', 30, 0,
    true, 48, false, 'registration_open', null, null, 'a0000000-0000-4000-8000-000000000001', 0, false);
 
+-- Paid events need bank details before they can be published.
+update public.events set bank_name = 'First National Bank Botswana', bank_account = '62000000001'
+where id = 'e0000000-0000-4000-8000-000000000002';
+
+-- A draft, still being set up: the organiser can edit it but not publish it.
+insert into public.events (
+  id, title, slug, description, venue, starts_at, ends_at, capacity, price,
+  requires_approval, time_to_pay_hours, transport_enabled, phase, created_by
+) values
+  ('e0000000-0000-4000-8000-000000000004', 'Winter Choir Workshop', 'winter-choir-workshop',
+   'Draft event for setup screens.', 'Sedibeng Studios, Gaborone',
+   '2027-06-19 09:00+02', '2027-06-19 16:00+02', 60, 150.00,
+   false, 48, false, 'draft', 'a0000000-0000-4000-8000-000000000001');
+
+-- Home churches attendees pick from ("Not listed" is handled by the form).
+insert into public.churches (name) values
+  ('Gaborone Central'), ('Gaborone West'), ('Broadhurst'), ('Kanye'), ('Mogoditshane'), ('Tlokweng');
+
 insert into public.event_staff (event_id, profile_id) values
   ('e0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002'),
+  ('e0000000-0000-4000-8000-000000000004', 'a0000000-0000-4000-8000-000000000002'),
   ('e0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000005');
 
 -- ---------------------------------------------------------------------------
