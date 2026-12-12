@@ -42,6 +42,7 @@ export async function AdminSidebar() {
         events={(events ?? []).map((e) => ({
           id: e.id,
           title: e.title,
+          phase: e.phase,
           editable: isEditable(e.phase),
           requiresApproval: e.requires_approval,
           proofsWaiting: proofs.get(e.id) ?? 0,

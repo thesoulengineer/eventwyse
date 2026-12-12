@@ -34,9 +34,12 @@ export type BusSummary = {
   taken: number
   held: number
   free: number
+  boarded?: number
+  departed_at?: string | null
 }
 export type Passenger = { seat: number; boardedAt: string | null; registrationId: string; ref: string; name: string; whatsapp: string }
 export type Rider = { registration_id: string; reg_number: string; full_name: string; whatsapp: string }
+export type Missed = Rider & { bus_id: string; bus: string; seat_number: number; missed_at: string }
 
 export function TransportView({
   eventId,
@@ -50,6 +53,7 @@ export function TransportView({
   busId,
   passengers,
   withoutSeat,
+  missed,
   tab,
 }: {
   eventId: string
@@ -63,7 +67,8 @@ export function TransportView({
   busId: string | null
   passengers: Passenger[]
   withoutSeat: Rider[]
-  tab: 'manifest' | 'no-seat'
+  missed: Missed[]
+  tab: 'manifest' | 'no-seat' | 'missed'
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -144,8 +149,16 @@ export function TransportView({
                   <span className="block h-full bg-neutral-900" style={{ width: `${Math.round((used / b.seat_count) * 100)}%` }} />
                 </span>
                 <span className="text-[13px] text-neutral-500">
-                  Departs {b.departs_at ? formatTime(b.departs_at) : 'time not set'} · {b.pickup_point || 'pickup not set'}
+                  {b.departed_at
+                    ? `Left ${formatTime(b.departed_at)}`
+                    : `Departs ${b.departs_at ? formatTime(b.departs_at) : 'time not set'}`}{' '}
+                  · {b.pickup_point || 'pickup not set'}
                 </span>
+                {b.boarded || b.departed_at ? (
+                  <span className="text-[13px] font-medium text-neutral-700 tabular-nums">
+                    On board {b.boarded ?? 0} of {b.taken}
+                  </span>
+                ) : null}
               </Link>
             )
           })}
@@ -223,6 +236,11 @@ export function TransportView({
             <TabLink active={tab === 'no-seat'} href={`${base}?${busId ? `bus=${busId}&` : ''}tab=no-seat`}>
               No seat yet ({withoutSeat.length})
             </TabLink>
+            {missed.length ? (
+              <TabLink active={tab === 'missed'} href={`${base}?${busId ? `bus=${busId}&` : ''}tab=missed`}>
+                Missed the bus ({missed.length})
+              </TabLink>
+            ) : null}
           </div>
 
           {tab === 'manifest' ? (
@@ -299,6 +317,38 @@ export function TransportView({
               </>
             ) : (
               <p className="py-6 text-center text-sm text-neutral-500">Add a bus to see its manifest.</p>
+            )
+          ) : tab === 'missed' ? (
+            missed.length ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Bus</TableHead>
+                    <TableHead className="w-16">Seat</TableHead>
+                    <TableHead>WhatsApp</TableHead>
+                    <TableHead>Bus left</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {missed.map((m) => (
+                    <TableRow key={m.registration_id}>
+                      <TableCell>
+                        <Link href={`/admin/events/${eventId}/registrations/${m.reg_number}`} className="font-medium">
+                          {m.full_name}
+                        </Link>
+                        <span className="block font-mono text-xs text-neutral-500">{m.reg_number}</span>
+                      </TableCell>
+                      <TableCell>{m.bus}</TableCell>
+                      <TableCell className="tabular-nums">{m.seat_number}</TableCell>
+                      <TableCell className="tabular-nums">{m.whatsapp}</TableCell>
+                      <TableCell className="tabular-nums">{formatTime(m.missed_at)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <p className="py-6 text-center text-sm text-neutral-500">Nobody missed a bus.</p>
             )
           ) : withoutSeat.length ? (
             <Table>

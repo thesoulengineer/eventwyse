@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { BedDouble, Bus, CalendarDays, Church, CircleCheck, FileCheck2, FileText, IdCard, LayoutDashboard, List, ListChecks, MessageSquare, Settings, Users, UtensilsCrossed } from 'lucide-react'
+import { Activity, BedDouble, Bus, CalendarDays, Church, CircleCheck, FileCheck2, FileText, IdCard, LayoutDashboard, List, ListChecks, MessageSquare, ScanLine, Settings, Users, UtensilsCrossed } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const ICONS = {
@@ -21,6 +21,8 @@ const ICONS = {
   catering: UtensilsCrossed,
   accommodation: BedDouble,
   badges: IdCard,
+  eventDay: Activity,
+  checkIn: ScanLine,
 }
 
 type Item = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean; badge?: number }
@@ -60,6 +62,7 @@ export function SidebarNav({ items }: { items: Item[] }) {
 type EventOption = {
   id: string
   title: string
+  phase: string
   editable: boolean
   requiresApproval: boolean
   proofsWaiting: number
@@ -79,8 +82,11 @@ export function EventNav({ events, isSuperAdmin }: { events: EventOption[]; isSu
   if (!id || !current) return null
   const base = `/admin/events/${id}`
   const setup = isSuperAdmin && current.editable
+  // Event day shows from add_ons_closed (readiness), Check-in once the day is on.
+  const dayOn = current.phase === 'event_day' || current.phase === 'wrapped_up'
   const items: Item[] = [
     { href: base, label: 'Overview', icon: 'overview', exact: true },
+    ...(dayOn || current.phase === 'add_ons_closed' ? [{ href: `${base}/event-day`, label: 'Event day', icon: 'eventDay' as const }] : []),
     { href: `${base}/review`, label: 'PoP review', icon: 'review', badge: current.proofsWaiting },
     ...(current.requiresApproval ? [{ href: `${base}/approvals`, label: 'Approvals', icon: 'approvals' as const }] : []),
     { href: `${base}/registrations`, label: 'Registrations', icon: 'registrations' },
@@ -90,6 +96,7 @@ export function EventNav({ events, isSuperAdmin }: { events: EventOption[]; isSu
     ...(current.beds || setup ? [{ href: `${base}/accommodation`, label: 'Accommodation', icon: 'accommodation' as const }] : []),
     { href: `${base}/messages`, label: 'Messages', icon: 'messages' },
     { href: `${base}/badges`, label: 'Badges', icon: 'badges' },
+    ...(dayOn ? [{ href: `${base}/check-in`, label: 'Check-in', icon: 'checkIn' as const }] : []),
     ...(isSuperAdmin && current.editable ? [{ href: `${base}/setup/2`, label: 'Registration form', icon: 'form' as const }] : []),
     { href: `${base}/settings`, label: 'Settings', icon: 'settings' },
   ]

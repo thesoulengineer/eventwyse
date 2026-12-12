@@ -6,7 +6,7 @@ import { regCode } from '@/lib/registrations'
 import { toLocalDate } from '@/lib/datetime'
 import { TableSkeleton } from '@/components/admin/table-skeleton'
 import { loadEvent } from '../../load'
-import { TransportView, type BusSummary, type Passenger, type Rider } from './transport-view'
+import { TransportView, type BusSummary, type Missed, type Passenger, type Rider } from './transport-view'
 
 export default function TransportPage(props: PageProps<'/admin/events/[id]/transport'>) {
   return (
@@ -30,7 +30,7 @@ async function Transport({
   const supabase = await createClient()
   const { data: summary, error } = await supabase.rpc('transport_summary', { p_event_id: id })
   if (error) throw new Error(error.message)
-  const s = (summary ?? {}) as { buses?: BusSummary[]; riders?: number; without_seat?: Rider[] }
+  const s = (summary ?? {}) as { buses?: BusSummary[]; riders?: number; without_seat?: Rider[]; missed?: Missed[] }
   const buses = s.buses ?? []
   const busId = typeof sp.bus === 'string' && buses.some((b) => b.id === sp.bus) ? sp.bus : (buses[0]?.id ?? null)
 
@@ -68,7 +68,8 @@ async function Transport({
       busId={busId}
       passengers={passengers}
       withoutSeat={s.without_seat ?? []}
-      tab={sp.tab === 'no-seat' ? 'no-seat' : 'manifest'}
+      missed={s.missed ?? []}
+      tab={sp.tab === 'no-seat' ? 'no-seat' : sp.tab === 'missed' ? 'missed' : 'manifest'}
     />
   )
 }

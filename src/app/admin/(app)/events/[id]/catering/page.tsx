@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
-import { Download } from 'lucide-react'
+import { Download, ScanLine } from 'lucide-react'
 import { getStaff } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { isEditable } from '@/lib/phases'
@@ -83,11 +83,20 @@ async function Catering({ params }: { params: PageProps<'/admin/events/[id]/cate
         title="Catering"
         description={`Kitchen numbers for confirmed attendees.${event.add_ons_close_at ? ` Changes close ${formatDate(event.add_ons_close_at)}.` : ''}`}
         actions={
-          <Button asChild variant="outline" className="h-10 px-3.5 text-sm">
-            <a href={`${base}/catering/export`} download>
-              <Download className="size-4" aria-hidden /> Export for caterer
-            </a>
-          </Button>
+          <>
+            {event.phase === 'event_day' || event.phase === 'wrapped_up' ? (
+              <Button asChild className="h-10 px-3.5 text-sm">
+                <Link href={`${base}/meal-service`}>
+                  <ScanLine className="size-4" aria-hidden /> Meal service
+                </Link>
+              </Button>
+            ) : null}
+            <Button asChild variant="outline" className="h-10 px-3.5 text-sm">
+              <a href={`${base}/catering/export`} download>
+                <Download className="size-4" aria-hidden /> Export for caterer
+              </a>
+            </Button>
+          </>
         }
       />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
