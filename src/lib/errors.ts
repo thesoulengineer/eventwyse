@@ -82,6 +82,14 @@ export const ERROR_COPY: Record<string, string> = {
   SLUG_LOCKED: "The link can’t change after publishing: it would break links already shared.",
   QUESTION_LOCKED: "People have already answered this, so its answer type is locked.",
   INVALID_INPUT: "Something went wrong. Refresh and try again.",
+  GUARDIAN_REQUIRED: "Under-18s need a parent or guardian’s name and phone number.",
+  SUBJECT_REQUIRED: "Add a subject.",
+  MESSAGE_REQUIRED: "Write a message.",
+  MESSAGE_TOO_LONG: "That’s too long. Keep the subject under 200 characters and the message under 5,000.",
+  RECIPIENTS_REQUIRED: "Choose who gets this message.",
+  NO_EMAIL: "Walk-ins have no email address, so we can’t email them.",
+  NOTE_REQUIRED: "Write a note first.",
+  MESSAGE_NOT_FOUND: "We couldn’t find that. It may have been removed.",
 }
 
 /**
@@ -102,6 +110,8 @@ export const CONSTRAINT_COPY: Record<string, { field: string; copy: string }> = 
   event_questions_one_dietary_uq: { field: 'is_dietary', copy: 'Only one question can feed the kitchen totals.' },
   churches_name_uq: { field: 'name', copy: 'That church is already on the list.' },
   churches_name_not_blank: { field: 'name', copy: 'Enter the church name.' },
+  events_reminder_hours_range: { field: 'reminder_hours', copy: 'Enter between 1 and 168 hours.' },
+  registration_notes_body_check: { field: 'body', copy: 'Notes can be up to 2,000 characters.' },
 }
 
 /** The constraint a PostgREST error names, if we have copy for it. */
