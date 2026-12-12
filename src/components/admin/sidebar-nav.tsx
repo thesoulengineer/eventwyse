@@ -1,13 +1,21 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { CalendarDays, FileText, Users } from 'lucide-react'
+import { usePathname, useRouter } from 'next/navigation'
+import { CalendarDays, Church, FileText, LayoutDashboard, ListChecks, Settings, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-type Item = { href: string; label: string; icon: 'events' | 'people' | 'audit' }
+const ICONS = {
+  events: CalendarDays,
+  people: Users,
+  audit: FileText,
+  churches: Church,
+  overview: LayoutDashboard,
+  settings: Settings,
+  form: ListChecks,
+}
 
-const ICONS = { events: CalendarDays, people: Users, audit: FileText }
+type Item = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean }
 
 export function SidebarNav({ items }: { items: Item[] }) {
   const path = usePathname()
@@ -15,7 +23,7 @@ export function SidebarNav({ items }: { items: Item[] }) {
     <>
       {items.map((item) => {
         const Icon = ICONS[item.icon]
-        const active = item.href === '/admin' ? path === '/admin' : path.startsWith(item.href)
+        const active = item.href === '/admin' || item.exact ? path === item.href : path.startsWith(item.href)
         return (
           <Link
             key={item.href}
@@ -31,6 +39,46 @@ export function SidebarNav({ items }: { items: Item[] }) {
           </Link>
         )
       })}
+    </>
+  )
+}
+
+type EventOption = { id: string; title: string; editable: boolean }
+
+const EVENT_PATH = /^\/admin\/events\/([0-9a-f-]{36})(?:\/|$)/
+
+/** THIS EVENT group, shown on an event's pages, with a switcher between events. */
+export function EventNav({ events, isSuperAdmin }: { events: EventOption[]; isSuperAdmin: boolean }) {
+  const path = usePathname()
+  const router = useRouter()
+  const id = EVENT_PATH.exec(path)?.[1]
+  const current = events.find((e) => e.id === id)
+  if (!id || !current) return null
+  const base = `/admin/events/${id}`
+  const items: Item[] = [
+    { href: base, label: 'Overview', icon: 'overview', exact: true },
+    ...(isSuperAdmin && current.editable ? [{ href: `${base}/setup/2`, label: 'Registration form', icon: 'form' as const }] : []),
+    { href: `${base}/settings`, label: 'Settings', icon: 'settings' },
+  ]
+  return (
+    <>
+      <span className="mt-4 px-2.5 text-[11px] font-semibold tracking-[.06em] text-neutral-500 uppercase">This event</span>
+      <label htmlFor="event-switcher" className="sr-only">
+        Switch event
+      </label>
+      <select
+        id="event-switcher"
+        value={id}
+        onChange={(e) => router.push(`/admin/events/${e.target.value}`)}
+        className="mx-1 my-1 h-9 truncate rounded-md border border-neutral-200 bg-white px-2 text-[13px] font-medium"
+      >
+        {events.map((e) => (
+          <option key={e.id} value={e.id}>
+            {e.title}
+          </option>
+        ))}
+      </select>
+      <SidebarNav items={items} />
     </>
   )
 }

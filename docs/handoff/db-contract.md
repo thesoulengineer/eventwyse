@@ -1,8 +1,10 @@
-# Database contract (repo v2, as of 9 Dec 2026)
+# Database contract (repo v2, as of 12 Dec 2026)
 
 The source of truth is **this repository's migrations**: `supabase/migrations/20261208000001`–`…017`. Files 01–08 are v1. Migration 09 tears down the v1 workflow tables, and 10–17 build v2.
 
 > **The hosted project is on v2.** `vsnrvvjyapbkkojcxdam` ("EventWyse") has migrations 01–17 (slice 0) and `20261209000001` (slice 1) since 9 Dec 2026. Two earlier hotfixes applied straight to it are gone: migration 09 drops their objects, and they're kept for reference in `hosted-hotfixes/`. Build and test against the local stack first (`supabase start`, `supabase db reset`).
+
+Slice 2 adds migration `20261212000001_slice2_event_setup.sql` (event setup, publishing rules, overview, churches). **It is not on the hosted project yet.**
 
 Generated types: `supabase gen types typescript --local > src/types/supabase.ts`.
 
@@ -41,7 +43,9 @@ Every staff permission needs an MFA session. `has_mfa()` checks the JWT `aal = '
 | `event_day` | Scanning and the help desk. Setup is read-only (`private.event_editable` is false). |
 | `wrapped_up` | Read-only. |
 
-Phases change only through `set_event_phase`.
+Phases change only through `set_event_phase`, and `open_scheduled_events()` (cron) for a draft whose `registration_opens_at` has passed.
+
+**Who moves phases (decision D9, 12 Dec 2026):** leaving `draft` (publishing) is super admin only and runs the publish checks (`PUBLISH_BLOCKED`): a paid event needs a bank name and account number, and `registration_closes_at` must be before `starts_at`. Any manager moves forward one step after that, and back one step, except back into `draft`, which is super admin only.
 
 ## Registration and payment statuses
 
@@ -69,10 +73,10 @@ REG numbers are **per event** (`registrations.reg_number`, shown with `reg_code(
 | Table | What | App can |
 |---|---|---|
 | `profiles` | id, email, full_name, staff_role, and last-used pre-fill values: whatsapp, date_of_birth, gender, home_church | Read own; super admins read all; managers read their attendees. Update own full_name, date_of_birth, gender, home_church, whatsapp (column grants). `staff_role` only through `set_staff_role`. |
-| `events` | title, slug, description, venue, starts_at, ends_at, capacity, price, requires_approval, time_to_pay_hours, transport_enabled, bus_price, allow_walk_ins, phase, registration_closes_at, add_ons_close_at | Anyone reads non-draft events (anon gets a column subset; `public_events` view). **Direct write: super admins** (insert/update on listed columns, not `phase`), until Event Day. Organisers can't update events yet (see slice 2). |
+| `events` | title, slug, description, venue, starts_at, ends_at, capacity, price, requires_approval, time_to_pay_hours, transport_enabled, bus_price, allow_walk_ins, phase, registration_opens_at, registration_closes_at, add_ons_close_at, bank_name, bank_account, cover_path, logo_path | Anyone reads non-draft events (anon gets a column subset without bank details or `registration_opens_at`; `public_events` view). **Direct write: super admins** (insert/update on listed columns, not `phase`), until Event Day. Organisers change settings through `update_event_settings`. Checks: `events_opens_before_closes`, `events_closes_before_start` (`registration_closes_at <= starts_at`), `events_add_ons_close_before_start`. The slug can't change after publishing (`SLUG_LOCKED`). |
 | `event_staff` | event_id + profile_id + stations (`gate`, `meal`, `board:*`, `board:<bus_id>`; empty for organisers) | **Direct write: super admins** (insert, delete, update `stations`), only for profiles whose role is organiser or checkin. Prefer `set_event_staff`. Audited by trigger (`staff.assigned`, `staff.unassigned`, `staff.stations_changed`). |
 | `staff_invites` | email, staff_role, event_ids, stations, invited_by, expires_at (7 days), accepted_at, revoked_at, token_hash | Nothing directly (no grants). Read through `staff_directory()` / `my_staff_invite()`; the server looks invites up by `token_hash` with the service role. |
-| `event_questions` | label, help_text, type, options, required, show_if, sort_order, is_dietary | Public with the event. **Direct write: super admins**, until Event Day. |
+| `event_questions` | label, help_text, type, options, required, show_if, sort_order, is_dietary | Public with the event. **Direct write: super admins**, until Event Day. The type is locked once the question has answers (`QUESTION_LOCKED`); an answered question can't be deleted (23503 on `answers_question_id_fkey`). |
 | `meal_slots`, `meal_packages`, `meal_package_slots` | Meals per day and the packages that include them | Public with the event. **Direct write: super admins**, until Event Day. |
 | `accommodation_options`, `accommodation_blocks` | What attendees book; blocks are rooms/dorms with beds | Options public. **Direct write: super admins**, until Event Day. |
 | `buses`, `bus_held_seats` | Layout (rows × seats_left + seats_right), departs_at, pickup_point, conductor_name/phone; seats held back | **Direct write: managers** (`can_manage_event`), until Event Day |
@@ -86,6 +90,7 @@ REG numbers are **per event** (`registrations.reg_number`, shown with `reg_code(
 | `scans`, `gate_checkins`, `meal_servings`, `scanner_devices` | Scan log and its results | Scanners of the event |
 | `help_desk_cases` | Event Day cases | Managers |
 | `message_queue` | Outgoing messages: template_key, channel, variables, status (queued/sent/failed/cancelled), send_after, error | Managers read. Nothing sends yet. |
+| `churches` | id, name (unique ignoring case and spaces) | Anyone reads. **Direct write: super admins.** Audited (`church.added`, `church.renamed`, `church.removed`). Registrations keep `home_church` as free text (decision D3). |
 | `audit_log` | at, actor_id (null = System), action, event_id, target_type, target_id, details | **Super admins only.** Kept 12 months (`purge_audit_log` cron). |
 
 Views: `public_events` (non-draft events, public columns) and `pop_review_queue` (every submitted proof with payment and registration details; RLS applies).
@@ -95,13 +100,14 @@ There is **no** `registration_events` table in v2: a registration's history is i
 Storage:
 - `pop`: private, path `{event_id}/{registration_id}/{file}`. The owner uploads while a payment is open; the owner and managers read. No update or delete.
 - `answers`: private, path `{event_id}/{user_id}/{file}`. File answers, uploaded during step 2 before the registration exists.
-- `event-media`: public read, super-admin write.
+- `event-media`: public read. Super admins write anywhere; managers write under `{event_id}/` for their events while the event is editable (cover and logo).
 
 Cron (migration 17):
 - `expire_overdue()` every 5 min: an unpaid `registration` payment past `due_at` expires and frees the place, seat and bed. An unpaid add-on payment just lapses.
 - `enqueue_payment_reminders()` every 5 min: queues `payment_reminder` **6 hours** before `due_at`.
 - `enqueue_bus_details()` hourly: queues `bus_details` 2 days before the event (template off by default).
 - `purge_audit_log()` daily.
+- `open_scheduled_events()` every 5 min (slice 2): opens drafts whose `registration_opens_at` has passed, with the publish checks; a failure is logged once per opening time (`event.scheduled_open_failed`).
 
 ## Functions the app calls
 
@@ -117,7 +123,7 @@ All are `security definer`, check the caller inside, and raise coded errors.
 | `approve_registration(p_registration_id, p_approve)` | Managers | Only for `pending_approval`, which today means **free** events. Approve → confirmed + ticket. Decline → cancelled. No reason, no message. Slice 3 changes this. |
 | `cancel_registration(p_registration_id)` | Owner or managers | Cancels open payments, frees bus seat and bed. Phases registration_open → add_ons_closed. |
 | `request_add_on_change(p_registration_id, p_kind, p_meal_package_id, p_wants_bus, p_accommodation_option_id)` | Owner | More expensive than what was paid → new payment for the difference (`-M`/`-B`/`-A`). Same or cheaper → applied at once, no refund. Returns `{applied, payment_id, amount_due, reference}`. |
-| `set_event_phase(p_event_id, p_phase)` | Managers forward one step; **super admin** back one step | Entering `add_ons_closed` cancels every unpaid payment. Logged by the events audit trigger. |
+| `set_event_phase(p_event_id, p_phase)` | Publishing: **super admin**. Then managers, one step forward or back; back into draft: **super admin** (D9) | Leaving draft runs the publish checks (`PUBLISH_BLOCKED`, detail lists what's missing). Entering `add_ons_closed` cancels every unpaid payment. Logged by the events audit trigger. |
 | `set_staff_role(p_user_id, p_role)` | Super admin | `null` removes staff access and every assignment. Can't change own role (`CANNOT_DEMOTE_SELF`). |
 
 ### Staff access (slice 1, migration `20261209000001`)
@@ -132,6 +138,16 @@ All are `security definer`, check the caller inside, and raise coded errors.
 | `log_authenticator_reset(p_user_id)` | Super admin (not for themselves) | Audits `staff.mfa_reset`; the server then deletes the factors with the service role. Raises `CANNOT_RESET_SELF`, `NOT_STAFF`. |
 | `admin_event_summaries()` | Staff with MFA | All events (super admin) or assigned ones: counts of active registrations, proofs waiting, oldest proof, organisers. Empty without MFA. |
 | `staff_directory()` | Super admin | Staff (`kind = 'person'`, with `last_sign_in_at`, `mfa_enrolled`, assignments) and open invites (`kind = 'invite'`). |
+
+### Event setup (slice 2, migration `20261212000001`)
+
+| Function | Who | Does |
+|---|---|---|
+| `update_event_settings(p_event_id, p_changes jsonb)` | Managers, draft to add-ons closed | Organisers' settings: title, description, venue, starts_at, ends_at, capacity, registration_closes_at, add_ons_close_at, cover_path, logo_path, allow_walk_ins. Any other key → `FORBIDDEN`. Returns `events`. |
+| `slug_available(p_slug, p_event_id default null)` | Super admin | The live link check (RLS hides other drafts). |
+| `reorder_event_questions(p_event_id, p_ids uuid[])` | Super admin, while editable | Writes every `sort_order`; `INVALID_INPUT` unless each question is listed once. |
+| `event_overview(p_event_id)` | Managers | jsonb: `capacity`, `counts` by status, `active`, `deadlines_24h`, `reminder_hours`, `proofs_waiting`, `oldest_proof {reg_code, uploaded_at, registration_id}`, `recent` (last 10 audit rows with `actor_name`, 'System' when null). |
+| `open_scheduled_events()` | Cron only | See Cron. |
 
 ### Read helpers and exports
 
@@ -213,7 +229,14 @@ Supabase returns `error.message` = code, `error.details` = readable detail. Uniq
 | `ROLE_REQUIRED` | Choose a role. |
 | `NOT_STAFF` | This person doesn't have staff access. |
 | `CANNOT_RESET_SELF` | Ask another super admin to reset your authenticator. |
+| `PUBLISH_BLOCKED` | The `detail`: what's missing ("Paid events need a bank name and account number."). |
+| `SLUG_LOCKED` | The link can't change after publishing: it would break links already shared. |
+| `QUESTION_LOCKED` | People have already answered this, so its answer type is locked. |
+| `INVALID_INPUT` | Something went wrong. Refresh and try again. |
 | `23505` on `events_slug_key` | That link is taken. Try another. |
+| `23514` on `events_closes_before_start` / `events_opens_before_closes` / `events_add_ons_close_before_start` | Shown under the field: "Registration must close before the event starts.", etc. (`CONSTRAINT_COPY` in `errors.ts`) |
+| `23503` on `answers_question_id_fkey` | People have answered this. Make it optional instead. |
+| `23505` on `churches_name_uq` | That church is already on the list. |
 | anything else | Something went wrong. Try again. (log with the code and detail) |
 
 New functions in slices 1–3 add codes. Add each to this table and to `errors.ts` in the same change.
@@ -254,10 +277,10 @@ Test every new function with pgTAP (`supabase/tests/NN_*.sql`, run with `supabas
 
 - ~~**D1**~~ Decided 9 Dec 2026: no backup codes in v1; a super admin resets the authenticator from Organisers (audited `staff.mfa_reset`). Note: supabase-js now has experimental MFA recovery codes, worth revisiting later.
 - ~~**D2**~~ Decided 9 Dec 2026: no "Keep me signed in" checkbox; session length is set project-wide in the dashboard.
-- **D3** Home church: managed list + "not in the list" (board), or free text (what the database stores today)
-- **D4** Sabbath pause in v1 or later (nothing in the database yet)
+- ~~**D3**~~ Decided 12 Dec 2026: a managed list (`churches`, super admins edit it under Churches) plus "not listed → type it". Registrations keep free text.
+- ~~**D4**~~ Decided 12 Dec 2026: Sabbath pause is later, not v1. The Settings card is hidden; the publish checklist lists it as later.
 - **D5** Guardian details for under-18s
 - **D6** Refund policy on cancellation (the database refunds nothing; amounts paid stay on the registration)
 - **D7** Approval before payment for paid events. The canvas shows it; the database skips approval whenever money is owed. Recommended: build it (slice 3).
 - **D8** Payment reminder timing: the database sends it 6 hours before the deadline; the Messages board says 24 hours. Recommended: a per-event setting, default 24h.
-- **D9** Who may publish (leave draft) and reopen registration. Today any assigned organiser can move forward, including publishing; only a super admin can move back. The handoff wanted publishing to be super admin only, and organisers able to reopen. Recommended: publishing super admin only; reopening stays super admin only.
+- ~~**D9**~~ Decided 12 Dec 2026: publishing is super admin only; organisers can move back one phase too (reopen registration), except back into draft.

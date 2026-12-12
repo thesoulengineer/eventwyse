@@ -78,6 +78,36 @@ export const ERROR_COPY: Record<string, string> = {
   INVALID_STATION: "That station isn’t available for the chosen events.",
   NOT_STAFF: "This person doesn’t have staff access.",
   CANNOT_RESET_SELF: "Ask another super admin to reset your authenticator.",
+  PUBLISH_BLOCKED: "This event isn’t ready to publish yet.",
+  SLUG_LOCKED: "The link can’t change after publishing: it would break links already shared.",
+  QUESTION_LOCKED: "People have already answered this, so its answer type is locked.",
+  INVALID_INPUT: "Something went wrong. Refresh and try again.",
+}
+
+/**
+ * Constraint violations (23505 unique, 23514 check, 23503 foreign key) → field and copy.
+ * PostgREST puts the constraint name in the message.
+ */
+export const CONSTRAINT_COPY: Record<string, { field: string; copy: string }> = {
+  events_slug_key: { field: 'slug', copy: 'That link is taken. Try another.' },
+  events_slug_format: { field: 'slug', copy: 'Use lowercase letters, numbers and single hyphens.' },
+  events_ends_after_starts: { field: 'ends_at', copy: 'Ends must be after Starts.' },
+  events_capacity_positive: { field: 'capacity', copy: 'Capacity must be at least 1.' },
+  events_price_non_negative: { field: 'price', copy: 'The price can’t be negative.' },
+  events_payment_window_positive: { field: 'time_to_pay_hours', copy: 'Enter between 1 and 336 hours.' },
+  events_opens_before_closes: { field: 'registration_opens_at', copy: 'Registration must open before it closes.' },
+  events_closes_before_start: { field: 'registration_closes_at', copy: 'Registration must close before the event starts.' },
+  events_add_ons_close_before_start: { field: 'add_ons_close_at', copy: 'Add-ons must close before the event starts.' },
+  answers_question_id_fkey: { field: 'question', copy: 'People have answered this. Make it optional instead.' },
+  event_questions_one_dietary_uq: { field: 'is_dietary', copy: 'Only one question can feed the kitchen totals.' },
+  churches_name_uq: { field: 'name', copy: 'That church is already on the list.' },
+  churches_name_not_blank: { field: 'name', copy: 'Enter the church name.' },
+}
+
+/** The constraint a PostgREST error names, if we have copy for it. */
+export function constraintError(error: DbError | null | undefined): { field: string; copy: string } | null {
+  const m = /constraint "([^"]+)"/.exec(error?.message ?? '')
+  return m ? (CONSTRAINT_COPY[m[1]] ?? null) : null
 }
 
 /** Supabase auth error codes used on the sign-in and invite screens. */
@@ -99,7 +129,11 @@ type DbError = { message?: string | null; details?: string | null; code?: string
 /** UI copy for a PostgREST error from an RPC. `vars` fills {placeholders}. */
 export function dbErrorMessage(error: DbError | null | undefined, vars: Record<string, string> = {}): string {
   if (!error) return FALLBACK
+  const constraint = constraintError(error)
+  if (constraint) return constraint.copy
   const code = (error.message ?? '').trim()
+  // The detail lists what's missing ("Paid events need a bank name and account number.").
+  if (code === 'PUBLISH_BLOCKED' && error.details) return error.details
   const copy = ERROR_COPY[code]
   if (!copy) {
     console.error('Unmapped database error', error)

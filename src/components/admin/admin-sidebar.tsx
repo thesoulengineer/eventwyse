@@ -3,12 +3,11 @@ import { getStaff } from '@/lib/auth'
 import { ROLE_LABEL } from '@/lib/roles'
 import { firstName, initial } from '@/lib/format'
 import { signOut } from '@/app/admin/actions'
-import { SidebarNav } from './sidebar-nav'
+import { createClient } from '@/lib/supabase/server'
+import { isEditable } from '@/lib/phases'
+import { EventNav, SidebarNav } from './sidebar-nav'
 
-/**
- * AdminShell sidebar. The THIS EVENT group and the event switcher arrive with
- * the event pages in slice 2; slice 1 has the WORKSPACE group only.
- */
+/** AdminShell sidebar: WORKSPACE, then THIS EVENT (with a switcher) on an event's pages. */
 export async function AdminSidebar() {
   const staff = await getStaff()
   const isSuper = staff.role === 'super_admin'
@@ -16,14 +15,23 @@ export async function AdminSidebar() {
     ? [
         { href: '/admin', label: 'All events', icon: 'events' as const },
         { href: '/admin/people', label: 'Organisers', icon: 'people' as const },
+        { href: '/admin/churches', label: 'Churches', icon: 'churches' as const },
         { href: '/admin/audit', label: 'Audit log', icon: 'audit' as const },
       ]
     : [{ href: '/admin', label: 'My events', icon: 'events' as const }]
+
+  // RLS returns only the events this person can manage (all of them for super admins).
+  const supabase = await createClient()
+  const { data: events } = await supabase.from('events').select('id, title, phase').order('starts_at', { ascending: false })
 
   return (
     <>
       <SidebarFrameTop />
       <SidebarNav items={items} />
+      <EventNav
+        isSuperAdmin={isSuper}
+        events={(events ?? []).map((e) => ({ id: e.id, title: e.title, editable: isEditable(e.phase) }))}
+      />
       <div className="mt-auto flex items-center gap-2.5 border-t border-neutral-200 px-2.5 pt-3">
         <span className="flex size-7 items-center justify-center rounded-full bg-neutral-900 text-xs font-semibold text-white">
           {initial(staff.name)}
