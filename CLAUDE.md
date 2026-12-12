@@ -45,6 +45,8 @@ npm run dev               # http://127.0.0.1:3000/admin/login (seed users: passw
 npm run test:e2e          # Playwright against the local stack; emails land in Mailpit (:54324)
 ```
 
+CI (`.github/workflows/ci.yml`) runs the same on every PR and push to `main`: lint, types and build; then a local Supabase stack for `supabase test db`, a check that `src/types/supabase.ts` matches the migrations, and Playwright. It never touches the hosted project. Vercel deploys on its own: previews per branch, production from `main`.
+
 This Next.js version has Cache Components on: read session data inside a `<Suspense>` boundary (see `src/app/admin/(app)/page.tsx`), and check `node_modules/next/dist/docs/` before using an API from memory. Middleware is `src/proxy.ts`.
 
 ## Working style
