@@ -251,7 +251,7 @@ select throws_ok($$ select public.registration_history((select id from r1)) $$,
 
 -- ---- templates ----------------------------------------------------------------------------
 select tests.login('12000000-0000-4000-8000-000000000005', true);
-select is((select count(*)::integer from public.effective_message_templates('12000000-eeee-4000-8000-000000000001')), 12,
+select is((select count(*)::integer from public.effective_message_templates('12000000-eeee-4000-8000-000000000001')), 13,
   'organisers see every default template');
 insert into public.message_templates (event_id, key, channel, subject, body, auto_send)
 values ('12000000-eeee-4000-8000-000000000001', 'seat_held', 'email', 'Custom', 'Body', false);

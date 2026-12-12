@@ -93,6 +93,9 @@ export const ERROR_COPY: Record<string, string> = {
   SEAT_PICKING_OFF: "Your organiser will give you a seat.",
   BUS_HAS_PASSENGERS: "Move or unassign everyone on this bus first.",
   CONDUCTOR_ALREADY_STAFF: "{email} already has a staff account. Assign them from Organisers.",
+  STATION_NOT_ALLOWED: "You aren’t set up for this station. Ask an organiser.",
+  BUS_ALREADY_DEPARTED: "This bus has already left.",
+  PROOF_REQUIRED: "Add a photo of their proof of payment first.",
 }
 
 /**

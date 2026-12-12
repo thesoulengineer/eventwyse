@@ -19,6 +19,7 @@ export const AUTOMATIC_MESSAGES: { key: MessageKey; name: string; when: string }
   { key: 'cancelled', name: 'Cancelled', when: 'When a registration is cancelled' },
   { key: 'phase_notice', name: 'Phase change', when: 'When you change the phase and choose to tell attendees' },
   { key: 'bus_details', name: 'Bus details', when: '2 days before the event' },
+  { key: 'missed_bus', name: 'Missed the bus (to organisers)', when: 'When a bus leaves with people not on board' },
 ]
 
 export const COMMON_VARIABLES = ['first_name', 'event', 'reg_number', 'reference', 'deadline', 'price', 'reason', 'link']
@@ -27,6 +28,7 @@ export const BUS_VARIABLES = ['bus', 'plate', 'seat', 'pickup_point', 'departs_a
 export function variablesFor(key: MessageKey): string[] {
   if (key === 'bus_details') return [...COMMON_VARIABLES, ...BUS_VARIABLES]
   if (key === 'phase_notice') return [...COMMON_VARIABLES, 'phase']
+  if (key === 'missed_bus') return ['first_name', 'event', 'bus', 'count', 'names', 'link']
   if (key === 'broadcast' || key === 'direct') return [...COMMON_VARIABLES, 'subject', 'body']
   return COMMON_VARIABLES
 }

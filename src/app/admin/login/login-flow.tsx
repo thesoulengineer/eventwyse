@@ -24,9 +24,9 @@ type Values = z.infer<typeof schema>
 
 type Mode = 'checking' | 'password' | 'code' | 'enrol'
 
-/** Only same-site admin paths are followed after sign-in. */
+/** Only same-site admin and scanning paths are followed after sign-in. */
 function safeNext(next: string | null) {
-  return next && next.startsWith('/admin') && !next.startsWith('//') ? next : '/admin'
+  return next && (next.startsWith('/admin') || next.startsWith('/scan')) && !next.startsWith('//') ? next : '/admin'
 }
 
 export function LoginFlow() {
@@ -35,10 +35,12 @@ export function LoginFlow() {
   const [mode, setMode] = useState<Mode>(params.get('step') === 'code' ? 'checking' : 'password')
   const [notice, setNotice] = useState<string | null>(params.get('error') === 'not_staff' ? NOT_STAFF : null)
 
+  const [role, setRole] = useState<string | null>(null)
   const go = useCallback(() => {
     // A full navigation, so the server reads the new aal2 cookies.
-    window.location.assign(next)
-  }, [next])
+    // Volunteers land on their scanning stations, never /admin.
+    window.location.assign(role === 'checkin' && !next.startsWith('/scan') ? '/scan' : next)
+  }, [next, role])
 
   /** After the password: staff only, then code or authenticator setup. */
   const continueSignedIn = useCallback(async () => {
@@ -50,10 +52,14 @@ export function LoginFlow() {
       setMode('password')
       return
     }
+    setRole(role)
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-    if (aal?.currentLevel === 'aal2') return go()
+    if (aal?.currentLevel === 'aal2') {
+      window.location.assign(role === 'checkin' && !next.startsWith('/scan') ? '/scan' : next)
+      return
+    }
     setMode(aal?.nextLevel === 'aal2' ? 'code' : 'enrol')
-  }, [go])
+  }, [next])
 
   useEffect(() => {
     if (mode !== 'checking') return

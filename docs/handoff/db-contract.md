@@ -79,17 +79,17 @@ REG numbers are **per event** (`registrations.reg_number`, shown with `reg_code(
 | `event_questions` | label, help_text, type, options, required, show_if, sort_order, is_dietary | Public with the event. **Direct write: super admins**, until Event Day. The type is locked once the question has answers (`QUESTION_LOCKED`); an answered question can't be deleted (23503 on `answers_question_id_fkey`). |
 | `meal_slots`, `meal_packages`, `meal_package_slots` | Meals per day and the packages that include them | Public with the event. **Direct write: super admins**, until Event Day. |
 | `accommodation_options`, `accommodation_blocks` | What attendees book; blocks are rooms/dorms with beds | Options public. **Direct write: super admins**, until Event Day. |
-| `buses`, `bus_held_seats` | Layout (rows × seats_left + seats_right), departs_at, pickup_point, conductor_name/phone; seats held back. A bus with seated passengers can't be deleted (`BUS_HAS_PASSENGERS`, slice 4) | **Direct write: managers** (`can_manage_event`), until Event Day |
+| `buses`, `bus_held_seats` | Layout (rows × seats_left + seats_right), departs_at, pickup_point, conductor_name/phone; seats held back. A bus with seated passengers can't be deleted (`BUS_HAS_PASSENGERS`, slice 4). `departed_at`, `departed_by` (slice 5) are set only by `bus_departed` | **Direct write: managers** (`can_manage_event`), until Event Day |
 | `message_templates` | Per key and channel; `event_id null` = workspace default, an event row overrides it | **Direct write: managers** for their events; super admins for defaults. Editable on Event Day. |
 | `registrations` | reg_number, status, the step-1 details (full_name, whatsapp, date_of_birth, gender, home_church, and guardian_name, guardian_phone for under-18s, D5), add-ons booked (meal_package_id, wants_bus, accommodation_option_id) and amounts paid for each, ticket_token, confirmed_at, is_walk_in, badge_role (`attendee`/`leader`/`volunteer`/`speaker`, D10; slice 4, set with `set_badge_role`) | Read own, managers read the event's. No writes. |
 | `answers` | registration_id, question_id, value (jsonb) | Read own / managers |
 | `payments` | kind, amount_due, line_items (jsonb `[{label, amount}]`), reference, status, method, due_at, remaining_seconds_at_submit, target add-on | Read own / managers |
 | `proofs` | payment_id, storage_path, amount, uploaded_at, status, rejection_reason, reviewed_by, reviewed_at. Every upload is kept. | Read own / managers |
 | `bed_assignments` | registration_id, block_id, bed_number, assigned_by (null = automatic) | Read own / managers |
-| `seat_assignments` | bus_id, seat_number, registration_id, boarded_at | Read own / scanners of the event |
+| `seat_assignments` | bus_id, seat_number, registration_id, boarded_at, boarded_scanner, missed_at (slice 5: set by `bus_departed`, cleared if they board later) | Read own / scanners of the event |
 | `scans`, `gate_checkins`, `meal_servings`, `scanner_devices` | Scan log and its results | Scanners of the event |
 | `help_desk_cases` | Event Day cases | Managers |
-| `message_queue` | Outgoing messages: template_key, channel, variables, status (queued/sent/failed/cancelled), send_after, attempts, error | Managers read. Sent by `/api/outbox` (see Outbox). |
+| `message_queue` | Outgoing messages: template_key, channel, variables, status (queued/sent/failed/cancelled), send_after, attempts, error. One recipient: `registration_id` (attendee) or, since slice 5, `profile_id` + `event_id` (a staff member, e.g. `missed_bus`); check `message_queue_one_recipient` | Managers read. Sent by `/api/outbox` (see Outbox). |
 | `registration_notes` | registration_id, author_id, body (1–2000 chars), created_at. Slice 3. | Managers read. Written by `add_registration_note`. |
 | `churches` | id, name (unique ignoring case and spaces) | Anyone reads. **Direct write: super admins.** Audited (`church.added`, `church.renamed`, `church.removed`). Registrations keep `home_church` as free text (decision D3). |
 | `audit_log` | at, actor_id (null = System), action, event_id, target_type, target_id, details | **Super admins only.** Kept 12 months (`purge_audit_log` cron). |
@@ -99,7 +99,7 @@ Views: `public_events` (non-draft events, public columns) and `pop_review_queue`
 There is **no** `registration_events` table in v2: a registration's history is in `audit_log`, which organisers can't read. `registration_history()` (slice 3) gives managers that history plus notes, messages and check-ins.
 
 Storage:
-- `pop`: private, path `{event_id}/{registration_id}/{file}`. The owner uploads while a payment is open; the owner and managers read. No update or delete.
+- `pop`: private, path `{event_id}/{registration_id}/{file}`. The owner uploads while a payment is open; the owner and managers read. No update or delete. Help desk proofs (slice 5, D18) go under `desk/{event_id}/{file}`: managers upload while the event is on its day, and `help_desk_take_payment` / `help_desk_walk_in` check the file exists.
 - `answers`: private, path `{event_id}/{user_id}/{file}`. File answers, uploaded during step 2 before the registration exists.
 - `event-media`: public read. Super admins write anywhere; managers write under `{event_id}/` for their events while the event is editable (cover and logo).
 
@@ -205,16 +205,24 @@ Locally, call the route yourself (`curl -X POST -H "Authorization: Bearer $OUTBO
 | `transport_summary(p_event_id)` | Managers | jsonb: buses[] (taken, held, free), riders, without_seat[]. |
 | `badge_list(p_event_id)` | Managers | Confirmed registrations: registration_id, reg_number, full_name, home_church, badge_role, ticket_token. The barcode is Code 128 of `ticket_token`, drawn server-side (`src/lib/barcode.ts`). |
 
-### Event Day
+### Event day (slice 5, migrations `20261215000001`–`…002`)
+
+Stations: `event_staff.stations` holds `gate`, `meal`, `board:*` (any bus) or `board:<bus_id>`. Managers may use any station. A volunteer scanning elsewhere gets `STATION_NOT_ALLOWED` (`private.require_station`).
 
 | Function | Who | Does |
 |---|---|---|
-| `scan(p_event_id, p_kind, p_token, p_scanner_id, p_meal_slot_id, p_bus_id, p_scan_id)` | Scanners | Online scan. `p_kind`: `gate`, `meal`, `board`. Returns `{result, …}` (results listed on `scans.result`). |
-| `sync_scans(p_event_id, p_rows)` | Scanners | Upload an offline scan log; idempotent by scan id |
-| `scanner_snapshot(p_event_id, p_scanner_id, p_station)` | Scanners | Everything a laptop needs offline (logged) |
-| `scanner_heartbeat(…)` | Scanners | For the live view |
-| `event_day_overview(p_event_id)` | Managers | Live view numbers |
-| `help_desk_find`, `help_desk_take_payment`, `help_desk_walk_in`, `help_desk_log_case`, `help_desk_resolve_case` | Managers | Help desk; only in `event_day` |
+| `scan(p_event_id, p_kind, p_token, p_scanner_id, p_meal_slot_id, p_bus_id, p_scan_id)` | Scanners of that station | Online scan. `p_kind`: `gate`, `meal`, `board`. Returns `{result, …}` (results listed on `scans.result`). Boarding clears `missed_at`. |
+| `sync_scans(p_event_id, p_rows)` | Scanners | Upload an offline scan log; idempotent by scan id. Rows for a station the scanner isn't set up for aren't stored; the reply counts them as `refused`. |
+| `scanner_snapshot(p_event_id, p_scanner_id, p_station, p_bus_id)` | Scanners of that station | Everything a device needs offline (logged). Gate and meal copies: event (ends_at, phase), registrations by token with meal_package, meal slots and packages, current marks. A bus copy: that bus, registrations with their bus, `passengers` (seat, whatsapp, boarded_at, missed_at) and all buses. Both list `unticketed` (reg_number, full_name, status) so an unpaid REG code reads "Not paid" offline. `p_bus_id` is new in slice 5. |
+| `scanner_heartbeat(…)` | Scanners of that station | For the live view |
+| `bus_departed(p_bus_id, p_departed_at default now())` | Board scanners of that bus, managers; `event_day` or `wrapped_up` | "Bus is leaving" (D17). Sets `departed_at` (never later than now), marks confirmed passengers not on board as missed, audits `bus.departed`, and queues `missed_bus` to the event's organisers (super admins if it has none) when someone missed it. Returns `{bus_id, departed_at, missed_count, missed[]}`. Twice → `BUS_ALREADY_DEPARTED`. |
+| `my_scan_stations()` | Any staff | Events in `add_ons_closed` or `event_day` the caller can scan, with their stations (`gate`, `meal`, `board` with bus id, name, departs_at, departed_at) and whether they manage the event. Drives `/scan`. |
+| `event_day_overview(p_event_id)` | Managers | Live view numbers: checked in, meals, beds (with occupied), help desk (open, resolved today), scanners, `missed_bus`, `buses[]` (taken, boarded, missed, departs_at, departed_at), phase |
+| `still_to_arrive(p_event_id)` | Managers | Table of people not checked in: confirmed first, then unpaid, with their bus seat and whether the bus left |
+| `transport_summary(p_event_id)` | Managers | Adds `boarded` and `departed_at` per bus and `missed[]` (who missed which bus) |
+| `help_desk_find`, `help_desk_log_case`, `help_desk_resolve_case` | Managers | Help desk; only in `event_day` |
+| `help_desk_take_payment(p_registration_id, p_storage_path, p_notes)` | Managers; `event_day` | Late payment (D18): needs a proof under `desk/{event_id}/` that exists (`PROOF_REQUIRED`). Stores it as an accepted proof, confirms and issues the ticket. |
+| `help_desk_walk_in(p_event_id, p_details, p_answers, p_meal_package_id, p_wants_bus, p_accommodation_option_id, p_storage_path, p_notes)` | Managers; `event_day` | Walk-in; a proof is needed when the total is above P0. |
 
 `expire_overdue`, `enqueue_payment_reminders`, `enqueue_bus_details` and `purge_audit_log` are cron-only.
 
@@ -264,6 +272,9 @@ Supabase returns `error.message` = code, `error.details` = readable detail. Uniq
 | `BUS_EVENT_FIXED`, `SLOT_EVENT_MISMATCH`, `INVALID_SHOW_IF` | Something went wrong. Try again. (log it) |
 | `WALK_INS_NOT_ALLOWED` | This event doesn't take walk-ins. |
 | `CASE_ALREADY_RESOLVED` | This case is already resolved. |
+| `STATION_NOT_ALLOWED` | You aren’t set up for this station. Ask an organiser. |
+| `BUS_ALREADY_DEPARTED` | This bus has already left. |
+| `PROOF_REQUIRED` | Add a photo of their proof of payment first. |
 | `SCANNER_ID_REQUIRED` | This scanner isn't set up. Reload the scanner page. |
 | `ROLE_CHANGE_FORBIDDEN`, `CANNOT_DEMOTE_SELF` | You can't change your own admin role. |
 | `INVALID_PAYLOAD`, `INVALID_SEAT_COUNT`, `USE_DEDICATED_ACTION` | Something went wrong. Try again. (log it) |
@@ -345,3 +356,7 @@ Test every new function with pgTAP (`supabase/tests/NN_*.sql`, run with `supabas
 - ~~**D12**~~ Decided 12 Dec 2026: badges carry name, role, church and barcode, under a role-coloured band with the event name, dates and venue; meals are checked at the scan.
 - ~~**D13**~~ Decided 12 Dec 2026: three event seat switches (`seat_self_pick`, `seat_holds_on`, `seat_changes_staff_only`, default on) that `pick_seat` respects (built in slice 4).
 - ~~**D14**~~ Decided 12 Dec 2026: organisers can invite a conductor limited to one bus of their event, `invite_conductor` (built in slice 4).
+- ~~**D15**~~ Decided 12 Dec 2026: the Event Day Hub desktop app is its own slice after slice 5; slice 5 scanners work offline one device at a time.
+- ~~**D16**~~ Decided 12 Dec 2026: one boarding per bus seat (`seat_assignments.boarded_at`); no going/return roll calls.
+- ~~**D17**~~ Decided 12 Dec 2026: "Bus is leaving" marks unboarded passengers as missed, shows them on Event day and Transport, emails the event's organisers (`missed_bus`) and keeps their seat. Built in slice 5.
+- ~~**D18**~~ Decided 12 Dec 2026: a late payment or paid walk-in at the help desk needs a proof photo; `help_desk_take_payment` and `help_desk_walk_in` gain `p_storage_path`. Built in slice 5.

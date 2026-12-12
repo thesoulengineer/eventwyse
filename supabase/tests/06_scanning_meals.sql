@@ -49,9 +49,9 @@ select tests.new_user('06000000-0000-4000-8000-0000000000f2', 'Organiser', 'orga
 
 insert into public.events (id, title, slug, starts_at, capacity, transport_enabled, phase) values
   ('06000000-eeee-4000-8000-000000000001', 'Camp', 'scan-test', now() + interval '1 day', 50, true, 'registration_open');
-insert into public.event_staff values
-  ('06000000-eeee-4000-8000-000000000001', '06000000-0000-4000-8000-0000000000f1'),
-  ('06000000-eeee-4000-8000-000000000001', '06000000-0000-4000-8000-0000000000f2');
+insert into public.event_staff (event_id, profile_id, stations) values
+  ('06000000-eeee-4000-8000-000000000001', '06000000-0000-4000-8000-0000000000f1', '{gate,meal,board:*}'),
+  ('06000000-eeee-4000-8000-000000000001', '06000000-0000-4000-8000-0000000000f2', '{}');
 insert into public.event_questions (id, event_id, label, type, options, required, is_dietary) values
   ('06000000-cccc-4000-8000-000000000001', '06000000-eeee-4000-8000-000000000001', 'Diet', 'single_choice', '["None","Vegan"]', true, true);
 insert into public.meal_slots (id, event_id, day, meal) values

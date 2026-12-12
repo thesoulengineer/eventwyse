@@ -47,11 +47,14 @@ export async function POST(request: Request) {
       let ok = false
       let problem: string | null = null
       try {
-        if (!m.email) throw new Error('No email address for this registration.')
+        if (!m.email) throw new Error('No email address for this message.')
         if (!m.subject || !m.body) throw new Error(`No template for ${m.template_key}.`)
         const vars: Record<string, unknown> = {
           ...(m.variables as Record<string, unknown>),
-          link: `${siteUrl()}/${m.event_slug}`,
+          // Staff messages (no registration) link to the event's admin pages.
+          link: m.registration_id
+            ? `${siteUrl()}/${m.event_slug}`
+            : `${siteUrl()}/admin/events/${m.event_id}/transport?tab=missed`,
         }
         // Broadcasts and direct messages carry their own text, which may use {variables} too.
         for (const k of ['subject', 'body']) {
