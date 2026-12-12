@@ -174,7 +174,7 @@ Route `/admin/events/[id]/badges`. Managers.
 
 **Printing:** a print-only route `/admin/events/[id]/badges/print?paper=…&ids=…` renders the badges with `@page` size for the paper and page breaks, then calls `window.print()`.
 
-**The badge (board Badge)**, 4×6 in portrait. It's printed for attendees, so it uses the attendee palette and type from `05-later-slices.md` (slice 6 style), confined to the badge itself; the admin page around it stays plain. Per D12 it carries only:
+**The badge (board Badge)**, 4×6 in portrait. It's printed for attendees, so it uses the attendee palette and type from `06-later-slices.md` (slice 6 style), confined to the badge itself; the admin page around it stays plain. Per D12 it carries only:
 - A band at the top in the role colour with the event title in caps, dates and venue (event data, the same on every badge): Attendee Trumpet Gold `#FFC83D` (ink text), Leader Hymnal Blue `#2747D9` (white text), Volunteer Vesper Red `#E5482A` (ink text), Speaker ink `#121212` (parchment text).
 - Role in caps and the home church.
 - The name, large, wrapping to two lines at most (shrink to fit).

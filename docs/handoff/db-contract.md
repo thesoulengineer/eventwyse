@@ -345,3 +345,7 @@ Test every new function with pgTAP (`supabase/tests/NN_*.sql`, run with `supabas
 - ~~**D12**~~ Decided 12 Dec 2026: badges carry name, role, church and barcode, under a role-coloured band with the event name, dates and venue; meals are checked at the scan.
 - ~~**D13**~~ Decided 12 Dec 2026: three event seat switches (`seat_self_pick`, `seat_holds_on`, `seat_changes_staff_only`, default on) that `pick_seat` respects (built in slice 4).
 - ~~**D14**~~ Decided 12 Dec 2026: organisers can invite a conductor limited to one bus of their event, `invite_conductor` (built in slice 4).
+- ~~**D15**~~ Decided 12 Dec 2026: the Event Day Hub desktop app is its own slice after slice 5; slice 5 scanners work offline one device at a time.
+- ~~**D16**~~ Decided 12 Dec 2026: one boarding per bus seat (`seat_assignments.boarded_at`); no going/return roll calls.
+- ~~**D17**~~ Decided 12 Dec 2026: "Bus is leaving" marks unboarded passengers as missed, shows them on Event day and Transport, emails the event's organisers (`missed_bus`) and keeps their seat (slice 5, to build).
+- ~~**D18**~~ Decided 12 Dec 2026: a late payment or paid walk-in at the help desk needs a proof photo; `help_desk_take_payment` and `help_desk_walk_in` gain `p_storage_path` (slice 5, to build).
