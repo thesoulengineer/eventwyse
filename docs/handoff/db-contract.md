@@ -322,3 +322,8 @@ Test every new function with pgTAP (`supabase/tests/NN_*.sql`, run with `supabas
 - ~~**D7**~~ Decided 12 Dec 2026: keep it as built. Paid events never wait for approval; "Approve each registration" applies to free events only (the switch says so).
 - ~~**D8**~~ Decided 12 Dec 2026: per-event `events.reminder_hours`, default 24, set on the Messages screen.
 - ~~**D9**~~ Decided 12 Dec 2026: publishing is super admin only; organisers can move back one phase too (reopen registration), except back into draft.
+- ~~**D10**~~ Decided 12 Dec 2026: badge roles (Attendee, Leader, Volunteer, Speaker) set by organisers per registration, `registrations.badge_role` (slice 4, to build).
+- ~~**D11**~~ Decided 12 Dec 2026: no badge printed tracking.
+- ~~**D12**~~ Decided 12 Dec 2026: badges carry name, role, church and barcode only; meals are checked at the scan.
+- ~~**D13**~~ Decided 12 Dec 2026: three event seat switches (`seat_self_pick`, `seat_holds_on`, `seat_changes_staff_only`, default on) that `pick_seat` respects (slice 4, to build).
+- ~~**D14**~~ Decided 12 Dec 2026: organisers can invite a conductor limited to one bus of their event, `invite_conductor` (slice 4, to build).

@@ -1,24 +1,8 @@
-# Slices 4–6 — Later (outline only)
+# Slices 5–6 — Later (outline only)
 
-Write a full spec, in the same format as slices 1–3, before starting each of these. The boards are already on the canvas. Most of the **database** for slices 4 and 5 is already built (migrations 11, 14 and 15), so these slices are mostly screens.
+Write a full spec, in the same format as slices 1–4, before starting each of these. The boards are already on the canvas. Most of the **database** for slice 5 is already built (migrations 14 and 15), so it is mostly screens.
 
-## Slice 4 — Add-ons: catering, beds, transport, badges
-
-Boards:
-- **CateringSetup** (wizard step 3), **StaySetup** (step 4), **AddBus**: rows Admin 2 / Admin 4
-- **Catering**, **Transport**, **Accommodation**, **Badges**: row Admin 4
-
-Rules already agreed, and where the database has them:
-- **Meals** (`meal_slots`, `meal_packages`, `meal_package_slots`): sold as packages, and the organiser decides which meals each package includes; the seed has 4, from full board to none. Super admins write these tables directly until Event Day. An attendee can upgrade after paying: `request_add_on_change(..., 'meals', ...)` charges the difference as `REG-0417-M`. Moving down is applied at once with no refund. A registration can't have meals without a ticket, because add-ons live on the registration. Kitchen numbers: `meal_headcounts`. Badge marker: `meal_package_marker` (`B L S`).
-- **Beds** (`accommodation_options` → `accommodation_blocks` → `bed_assignments`): an option has a price, an optional capacity and a `gender_rule` (`none`, `women`, `men`, `same_gender`). Full or wrong-gender options are refused (`ACCOMMODATION_FULL`, `ACCOMMODATION_GENDER`). Beds are assigned automatically on confirmation; staff use `assign_bed`, `unassign_bed`, `auto_assign_beds`, `beds_waiting` and `room_list`. An option with no blocks (camping, not staying) never assigns beds.
-- **Bus** (`buses`, `bus_held_seats`, `seat_assignments`): one return seat at `events.bus_price`, sold as an add-on (`wants_bus`; later `REG-0417-B`). A bus layout is `rows` × (`seats_left` + `seats_right`). The commuter template is 13 rows of 2 + 3 and the coach 15 rows of 2 + 2, so templates are UI presets, not stored. Draw the plan vertically: front at the top, driver on the right, no door. Each bus has `conductor_name` and `conductor_phone`. Seat picking opens once the bus is paid (`pick_seat`, once per registration); staff use `move_seat` and `unassign_seat`, and hold seats back with `bus_held_seats`. The plan comes from `bus_seat_map`, the manifest from `bus_manifest`.
-- **One "add-ons close" date** (`events.add_ons_close_at`) stops add-on changes (`ADD_ONS_CLOSED`); closing the `add_ons_closed` phase stops all payments.
-- **Every add-on purchase is a new payment** with a suffixed reference: `-M` meals, `-B` bus, `-A` accommodation (`payments.kind`). The review queue shows the kind.
-- **Badges:** 4×6 in print layout, printed from the browser with `@page`. The barcode holds `registrations.ticket_token` (12 characters, `bwip-js`). The meal marker comes from `meal_package_marker`.
-
-Still to build in the database:
-- **Conductor invite:** a tickbox on AddBus invites the conductor as a volunteer (`checkin`) with station `board:<bus_id>`, through slice 1's invites.
-- Wizard steps 3 and 4 need nothing new: they write the tables directly.
+Slice 4 (add-ons) has its full spec in `04-add-ons.md`.
 
 ## Slice 5 — Event day
 
