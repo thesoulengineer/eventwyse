@@ -4,6 +4,10 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(35);
 
+-- The seed has registrations, payments and audit entries of its own; these
+-- tests count across all events, so start from none (rolled back at the end).
+truncate public.registrations, public.audit_log cascade;
+
 -- ---- helpers --------------------------------------------------------------
 create schema tests;
 grant usage on schema tests to anon, authenticated;
