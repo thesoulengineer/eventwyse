@@ -85,3 +85,9 @@ export function initial(name: string | null | undefined): string {
 export function firstName(name: string | null | undefined): string {
   return (name ?? '').trim().split(/\s+/)[0] ?? ''
 }
+
+/** "14 Jan 2027, 18:00" (Botswana time). */
+export function formatDateTime(value: string | Date): string {
+  const p = parts(new Date(value))
+  return `${Number(p.day)} ${p.month} ${p.year}, ${p.time}`
+}

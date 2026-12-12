@@ -76,6 +76,8 @@ jobs:
           NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000
           MAILPIT_URL=$MAILPIT_URL
           EMAIL_FROM="Sedibeng Events <events@example.test>"
+          OUTBOX_SECRET=ci-outbox-secret
+          NEXT_PUBLIC_DEV_PAGES=1
           EOF
 
       - run: npm ci
