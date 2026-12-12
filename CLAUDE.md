@@ -8,7 +8,8 @@ One operator (Sedibeng Studios) runs events for organisers. Attendees register, 
 
 - The database (v2) is built and tested in this repo: `supabase/migrations/20261208000001`–`…017`, pgTAP tests in `supabase/tests/`, seed in `supabase/seed.sql`. It already covers phases, the audit log, staff assignments, event questions, add-ons, payments, transport, beds, scanning and the help desk.
 - Slice 1 (sign-in, invites, Organisers, Audit log) is built: Next.js app in `src/`, migration `20261209000001`, Playwright in `e2e/`. That migration is on the hosted project since 9 Dec 2026. The app is on Vercel (project `eventwyse`, https://eventwyse.vercel.app, region dub1). Resend is on hold until there's a domain to send from (issue #1); until then invite emails can't be sent from the hosted app.
-- The hosted project is on v2 (migrations 01–17, slice 0) plus `20261209000001` (slice 1), all since 9 Dec 2026. It has no events yet. Build and test against the local stack; push new migrations to the hosted project only after `supabase db reset` and `supabase test db` pass locally, and only with Katlego's go-ahead.
+- Slice 2 (event setup wizard steps 1, 2 and 5, Overview with phase changes, event Settings, Churches) is built: migration `20261212000001`, pgTAP `11_event_setup.sql`, Playwright `e2e/event-setup.spec.ts`. That migration is on the hosted project since 12 Dec 2026. Decisions D3, D4 and D9 are settled (see `db-contract.md`).
+- The hosted project is on v2 (migrations 01–17, slice 0) plus `20261209000001` (slice 1), since 9 Dec 2026, and `20261212000001` (slice 2), since 12 Dec 2026. It has no events yet. Build and test against the local stack; push new migrations to the hosted project only after `supabase db reset` and `supabase test db` pass locally, and only with Katlego's go-ahead.
 
 ## Stack
 

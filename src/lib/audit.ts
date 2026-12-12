@@ -11,7 +11,7 @@ export const PAGE_SIZE = 50
 export const ACTION_GROUPS = {
   payments: { label: 'Payments', prefixes: ['payment.'] },
   registrations: { label: 'Registrations', prefixes: ['registration.', 'add_on.', 'seat.', 'bed.'] },
-  settings: { label: 'Settings', prefixes: ['event.'] },
+  settings: { label: 'Settings', prefixes: ['event.', 'church.'] },
   people: { label: 'People', prefixes: ['staff.'] },
   exports: { label: 'Exports', prefixes: ['export.'] },
 } as const
@@ -105,6 +105,10 @@ const LABELS: Record<string, [string, PillTone]> = {
   'bed.unassigned': ['Removed from bed', 'neutral'],
   'event.created': ['Created event', 'neutral'],
   'event.settings_changed': ['Changed setting', 'neutral'],
+  'event.scheduled_open_failed': ['Scheduled opening failed', 'amber'],
+  'church.added': ['Added church', 'neutral'],
+  'church.renamed': ['Renamed church', 'neutral'],
+  'church.removed': ['Removed church', 'neutral'],
   'export.registrations': ['Exported CSV', 'neutral'],
   'export.meal_headcounts': ['Exported meal headcounts', 'neutral'],
   'export.bus_manifest': ['Exported bus manifest', 'neutral'],
@@ -124,6 +128,12 @@ const LABELS: Record<string, [string, PillTone]> = {
 /** Settings fields shown by their UI names (CLAUDE.md rule 8). */
 const FIELD_NAMES: Record<string, string> = {
   time_to_pay_hours: 'Time to pay',
+  phase: 'Phase',
+  registration_opens_at: 'Registration opens',
+  bank_name: 'Bank',
+  bank_account: 'Account number',
+  cover_path: 'Cover',
+  logo_path: 'Logo',
   transport_enabled: 'Transport',
   registration_closes_at: 'Registration closes',
   add_ons_close_at: 'Add-ons close',
@@ -143,6 +153,17 @@ function show(v: unknown): string {
 
 const role = (v: unknown) => (typeof v === 'string' && v in ROLE_LABEL ? ROLE_LABEL[v as StaffRole] : 'No staff role')
 const stations = (v: unknown) => (Array.isArray(v) && v.length ? v.map((s) => stationLabel(String(s))).join(', ') : '—')
+
+/** "Time to pay", "Registration closes": a settings field by its UI name. */
+export function fieldLabel(key: string): string {
+  const name = FIELD_NAMES[key] ?? key.replace(/_/g, ' ')
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
+
+/** "Created event", "Changed setting": the plain label for an action. */
+export function actionLabel(action: string): string {
+  return LABELS[action]?.[0] ?? (action.startsWith('help_desk.') ? 'Help desk' : action.replace(/[._]/g, ' '))
+}
 
 export type FormattedAudit = { label: string; tone: PillTone; on: string; detail: string }
 
@@ -164,6 +185,13 @@ export function formatAudit(r: AuditRow, names: Record<string, string>): Formatt
       const firstKey = Object.keys(d)[0]
       return { label, tone, on: changes.length === 1 ? (FIELD_NAMES[firstKey] ?? firstKey.replace(/_/g, ' ')) : eventTitle ?? '—', detail: changes.join('; ') }
     }
+    case 'event.scheduled_open_failed':
+      return { label, tone, on: eventTitle ?? '—', detail: Array.isArray(d.problems) ? d.problems.join(' ') : '' }
+    case 'church.added':
+    case 'church.removed':
+      return { label, tone, on: show(d.name), detail: '' }
+    case 'church.renamed':
+      return { label, tone, on: show(d.new ?? d.name), detail: `${show(d.old)} → ${show(d.new)}` }
     case 'event.created':
       return { label, tone, on: show(d.title ?? eventTitle), detail: '' }
     case 'staff.invited':

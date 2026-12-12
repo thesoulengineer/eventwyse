@@ -56,10 +56,15 @@ insert into public.meal_packages (id, event_id, name, price) values
 select tests.login('09000000-0000-4000-8000-00000000000a');
 select throws_ok($$ select tests.phase('registration_open') $$, 'P0002', 'EVENT_NOT_FOUND', 'attendees cannot move phases');
 
+-- Publishing is super admin only (D9); the super admin publishes, then the organiser runs it.
+select tests.login('09000000-0000-4000-8000-0000000000e0', true);
+update public.events set bank_name = 'FNB', bank_account = '62000000000'
+where id = '09000000-eeee-4000-8000-000000000001';
+select is(tests.phase('registration_open'), 'registration_open'::public.event_phase, 'a super admin publishes');
+
 select tests.login('09000000-0000-4000-8000-0000000000c0', true);
-select is(tests.phase('registration_open'), 'registration_open'::public.event_phase, 'organiser opens registration');
 select throws_ok($$ select tests.phase('add_ons_closed') $$, 'P0001', 'INVALID_PHASE_CHANGE', 'phases move one step at a time');
-select throws_ok($$ select tests.phase('draft') $$, '42501', 'FORBIDDEN', 'organisers cannot step back');
+select throws_ok($$ select tests.phase('draft') $$, '42501', 'FORBIDDEN', 'organisers cannot move back to draft');
 
 select tests.login('09000000-0000-4000-8000-0000000000e0', true);
 select is(tests.phase('draft'), 'draft'::public.event_phase, 'a super admin can step back');

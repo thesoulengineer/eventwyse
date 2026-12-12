@@ -217,6 +217,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"churches": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"event_questions": {
                   Row: {
                     "created_at": string,"event_id": string,"help_text": string | null,"id": string,"is_dietary": boolean,"label": string,"options": Json | null,"required": boolean,"show_if": Json | null,"sort_order": number,"type": Database["public"]['Enums']["question_type"],"updated_at": string
@@ -277,14 +291,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "add_ons_close_at": string | null,"allow_walk_ins": boolean,"bus_price": number,"capacity": number,"created_at": string,"created_by": string | null,"description": string | null,"ends_at": string | null,"id": string,"next_reg_number": number,"phase": Database["public"]['Enums']["event_phase"],"price": number,"registration_closes_at": string | null,"requires_approval": boolean,"slug": string,"starts_at": string,"time_to_pay_hours": number,"title": string,"transport_enabled": boolean,"updated_at": string,"venue": string | null
+                    "add_ons_close_at": string | null,"allow_walk_ins": boolean,"bank_account": string | null,"bank_name": string | null,"bus_price": number,"capacity": number,"cover_path": string | null,"created_at": string,"created_by": string | null,"description": string | null,"ends_at": string | null,"id": string,"logo_path": string | null,"next_reg_number": number,"phase": Database["public"]['Enums']["event_phase"],"price": number,"registration_closes_at": string | null,"registration_opens_at": string | null,"requires_approval": boolean,"slug": string,"starts_at": string,"time_to_pay_hours": number,"title": string,"transport_enabled": boolean,"updated_at": string,"venue": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "add_ons_close_at"?: string | null,"allow_walk_ins"?: boolean,"bus_price"?: number,"capacity": number,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_at"?: string | null,"id"?: string,"next_reg_number"?: number,"phase"?: Database["public"]['Enums']["event_phase"],"price"?: number,"registration_closes_at"?: string | null,"requires_approval"?: boolean,"slug": string,"starts_at": string,"time_to_pay_hours"?: number,"title": string,"transport_enabled"?: boolean,"updated_at"?: string,"venue"?: string | null
+                    "add_ons_close_at"?: string | null,"allow_walk_ins"?: boolean,"bank_account"?: string | null,"bank_name"?: string | null,"bus_price"?: number,"capacity": number,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_at"?: string | null,"id"?: string,"logo_path"?: string | null,"next_reg_number"?: number,"phase"?: Database["public"]['Enums']["event_phase"],"price"?: number,"registration_closes_at"?: string | null,"registration_opens_at"?: string | null,"requires_approval"?: boolean,"slug": string,"starts_at": string,"time_to_pay_hours"?: number,"title": string,"transport_enabled"?: boolean,"updated_at"?: string,"venue"?: string | null
                   }
                   Update: {
-                    "add_ons_close_at"?: string | null,"allow_walk_ins"?: boolean,"bus_price"?: number,"capacity"?: number,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_at"?: string | null,"id"?: string,"next_reg_number"?: number,"phase"?: Database["public"]['Enums']["event_phase"],"price"?: number,"registration_closes_at"?: string | null,"requires_approval"?: boolean,"slug"?: string,"starts_at"?: string,"time_to_pay_hours"?: number,"title"?: string,"transport_enabled"?: boolean,"updated_at"?: string,"venue"?: string | null
+                    "add_ons_close_at"?: string | null,"allow_walk_ins"?: boolean,"bank_account"?: string | null,"bank_name"?: string | null,"bus_price"?: number,"capacity"?: number,"cover_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_at"?: string | null,"id"?: string,"logo_path"?: string | null,"next_reg_number"?: number,"phase"?: Database["public"]['Enums']["event_phase"],"price"?: number,"registration_closes_at"?: string | null,"registration_opens_at"?: string | null,"requires_approval"?: boolean,"slug"?: string,"starts_at"?: string,"time_to_pay_hours"?: number,"title"?: string,"transport_enabled"?: boolean,"updated_at"?: string,"venue"?: string | null
                   }
                   Relationships: [
                     {
@@ -990,6 +1004,9 @@ isOneToOne: false
 "event_day_overview":
 { Args: { "p_event_id": string }; Returns: Json
                            },
+"event_overview":
+{ Args: { "p_event_id": string }; Returns: Json
+                           },
 "event_spots_remaining":
 { Args: { "p_event_id": string }; Returns: number
                            },
@@ -1180,6 +1197,9 @@ isOneToOne: false
 "normalise_phone":
 { Args: { "p_phone": string }; Returns: string
                            },
+"open_scheduled_events":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "pick_seat":
 { Args: { "p_bus_id": string,"p_registration_id": string,"p_seat_number": number }; Returns: {
               "assigned_at": string,
@@ -1201,6 +1221,9 @@ isOneToOne: false
                            },
 "reg_code":
 { Args: { "p_reg_number": number }; Returns: string
+                           },
+"reorder_event_questions":
+{ Args: { "p_event_id": string,"p_ids": (string)[] }; Returns: undefined
                            },
 "request_add_on_change":
 { Args: { "p_accommodation_option_id"?: string,"p_kind": Database["public"]['Enums']["payment_kind"],"p_meal_package_id"?: string,"p_registration_id": string,"p_wants_bus"?: boolean }; Returns: Json
@@ -1250,17 +1273,22 @@ isOneToOne: false
 { Args: { "p_event_id": string,"p_phase": Database["public"]['Enums']["event_phase"] }; Returns: {
               "add_ons_close_at": string | null,
 "allow_walk_ins": boolean,
+"bank_account": string | null,
+"bank_name": string | null,
 "bus_price": number,
 "capacity": number,
+"cover_path": string | null,
 "created_at": string,
 "created_by": string | null,
 "description": string | null,
 "ends_at": string | null,
 "id": string,
+"logo_path": string | null,
 "next_reg_number": number,
 "phase": Database["public"]['Enums']["event_phase"],
 "price": number,
 "registration_closes_at": string | null,
+"registration_opens_at": string | null,
 "requires_approval": boolean,
 "slug": string,
 "starts_at": string,
@@ -1298,6 +1326,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"slug_available":
+{ Args: { "p_event_id"?: string,"p_slug": string }; Returns: boolean
+                           },
 "staff_directory":
 { Args: Record<PropertyKey, never>; Returns: {
               "assignments": Json,"email": string,"expires_at": string,"full_name": string,"invite_id": string,"invited_at": string,"kind": string,"last_sign_in_at": string,"mfa_enrolled": boolean,"profile_id": string,"staff_role": Database["public"]['Enums']["staff_role"]
@@ -1329,7 +1360,42 @@ isOneToOne: false
                            },
 "unassign_seat":
 { Args: { "p_registration_id": string }; Returns: undefined
-                           }
+                           },
+"update_event_settings":
+{ Args: { "p_changes": Json,"p_event_id": string }; Returns: {
+              "add_ons_close_at": string | null,
+"allow_walk_ins": boolean,
+"bank_account": string | null,
+"bank_name": string | null,
+"bus_price": number,
+"capacity": number,
+"cover_path": string | null,
+"created_at": string,
+"created_by": string | null,
+"description": string | null,
+"ends_at": string | null,
+"id": string,
+"logo_path": string | null,
+"next_reg_number": number,
+"phase": Database["public"]['Enums']["event_phase"],
+"price": number,
+"registration_closes_at": string | null,
+"registration_opens_at": string | null,
+"requires_approval": boolean,
+"slug": string,
+"starts_at": string,
+"time_to_pay_hours": number,
+"title": string,
+"transport_enabled": boolean,
+"updated_at": string,
+"venue": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "events"
+        isOneToOne: true
+        isSetofReturn: false
+      } }
           }
           Enums: {
             "event_phase": "draft"|"registration_open"|"registration_closed"|"add_ons_closed"|"event_day"|"wrapped_up","gender": "female"|"male","gender_rule": "none"|"women"|"men"|"same_gender","help_desk_kind": "late_payment"|"walk_in"|"badge_reprint"|"scan_problem"|"other","help_desk_status": "open"|"resolved","meal_type": "breakfast"|"lunch"|"supper","message_channel": "email"|"whatsapp","message_key": "seat_held"|"payment_reminder"|"pop_rejected"|"ticket_issued"|"bus_details","message_status": "queued"|"sent"|"failed"|"cancelled","payment_kind": "registration"|"meals"|"bus"|"accommodation","payment_method": "bank_transfer"|"help_desk","payment_status": "awaiting_payment"|"pop_submitted"|"accepted"|"expired"|"cancelled","proof_status": "submitted"|"accepted"|"rejected","question_type": "short_text"|"long_text"|"single_choice"|"multiple_choice"|"yes_no"|"date"|"number"|"file","registration_status": "registered"|"awaiting_payment"|"pop_submitted"|"pending_approval"|"confirmed"|"expired"|"cancelled","scan_kind": "gate"|"meal"|"board","staff_role": "super_admin"|"organiser"|"checkin"

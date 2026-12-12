@@ -65,3 +65,16 @@ export async function enrolAuthenticator(page: Page): Promise<string> {
   await page.locator('#enrol-code').fill(totp(secret))
   return secret
 }
+
+/** Signs a seeded staff user in with password and a new authenticator; returns its secret. */
+export async function signInStaff(page: Page, email: string, password = 'password1234'): Promise<string> {
+  await resetFactors(email)
+  await page.goto('/admin')
+  await expect(page).toHaveURL(/\/admin\/login/)
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  const secret = await enrolAuthenticator(page)
+  await expect(page.getByRole('heading', { name: /Events|My events/ })).toBeVisible()
+  return secret
+}

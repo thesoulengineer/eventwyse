@@ -2,6 +2,8 @@
 
 Canvas rows **Admin 2** (EventCreate, FormBuilder, CateringSetup, StaySetup, PublishStep) and **Admin 3** (Overview, PhaseConfirm, Settings).
 
+> **Built 12 Dec 2026.** Decisions made for this slice: **D3** managed church list (`churches` + a Churches screen) with free text kept on registrations; **D4** Sabbath pause is later, not v1; **D9** publishing is super admin only, and organisers can move back one phase too, except into draft. Where this spec says only a super admin can move back, D9 wins. Not done here: the `/[slug]` check in "Done when" needs slice 3's test page; the KPI tiles' links to Registrations and the PoP Review link point at slice 3 routes.
+
 In this slice, build wizard steps **1, 2 and 5**. Steps 3 (Catering) and 4 (Stay & travel) come with add-ons in slice 4. Until then, their stepper entries show "Optional · coming soon" and Continue skips past them.
 
 The database for steps 3 and 4 (meals, accommodation, buses) is already built, so those steps can come forward if there's time. The screens are specified in slice 4.
