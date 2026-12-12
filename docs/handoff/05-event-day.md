@@ -41,7 +41,7 @@ Volunteers sign in like staff (password + authenticator, slice 1) and land on `/
    - A volunteer asking for a station they don't have gets `STATION_NOT_ALLOWED`.
 3. **"Bus is leaving" (D17).**
    - New columns: `buses.departed_at`, `buses.departed_by`, `seat_assignments.missed_at`.
-   - `bus_departed(p_bus_id, p_departed_at default now())`: allowed for anyone who may board that bus, in `event_day` only.
+   - `bus_departed(p_bus_id, p_departed_at default now())`: allowed for anyone who may board that bus, in `event_day`, and in `wrapped_up` so a departure queued offline still uploads (built that way).
      - It sets `departed_at`, stamps `missed_at` on every seat of that bus not boarded, and audits `bus.departed` with the missed count.
      - It queues one `missed_bus` email to each organiser of the event (super admins if it has none), with `{bus}`, `{count}` and `{names}`.
      - It returns the missed list. A second call returns `BUS_ALREADY_DEPARTED`.
@@ -225,3 +225,10 @@ Route `/scan/[eventId]/bus/[busId]`, for conductors (and organisers).
   - cases resolve.
 - Wrap up moves the event to `wrapped_up`. Scanning stops, and pending uploads still go through.
 - pgTAP covers the new functions, including refusals. Playwright covers gate online and offline, a conductor's bus leaving, and a help-desk late payment.
+
+## Build notes (slice 5 as built, 12 Dec 2026)
+
+- `scanner_snapshot` also returns `unticketed` (REG code, name and status of registrations without a ticket), so typing an unpaid person's REG code offline shows "Not paid" rather than "No registration with this number". Those local results aren't logged.
+- `bus_departed` works in `event_day` and `wrapped_up` (see above).
+- The offline rules live in `src/lib/scanning/evaluate.ts` and mirror `private.apply_scan`; `evaluate.test.ts` covers them (`npm run test:unit`, also in CI).
+- Seeded volunteer `gate@sedibeng.test` (stations `{gate}` on the youth camp) has the same seeded authenticator as the other staff users.
