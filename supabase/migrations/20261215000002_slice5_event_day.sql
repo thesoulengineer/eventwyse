@@ -384,6 +384,13 @@ begin
         left join public.seat_assignments sa on sa.registration_id = r.id
         left join public.buses b on b.id = sa.bus_id
         where r.event_id = p_event_id and r.ticket_token is not null), '[]'::jsonb),
+      -- People without a ticket (unpaid, expired, cancelled before paying), so a
+      -- typed REG code says "Not paid" rather than "Not found".
+      'unticketed', coalesce((
+        select jsonb_agg(jsonb_build_object('reg_number', public.reg_code(r.reg_number), 'full_name', r.full_name,
+                                            'status', r.status) order by r.reg_number)
+        from public.registrations r
+        where r.event_id = p_event_id and r.ticket_token is null), '[]'::jsonb),
       'passengers', coalesce((
         select jsonb_agg(jsonb_build_object(
           'token', r.ticket_token, 'reg_number', public.reg_code(r.reg_number), 'full_name', r.full_name,
@@ -416,6 +423,13 @@ begin
         left join public.seat_assignments sa on sa.registration_id = r.id
         left join public.meal_packages mp on mp.id = r.meal_package_id
         where r.event_id = p_event_id and r.ticket_token is not null), '[]'::jsonb),
+      -- People without a ticket (unpaid, expired, cancelled before paying), so a
+      -- typed REG code says "Not paid" rather than "Not found".
+      'unticketed', coalesce((
+        select jsonb_agg(jsonb_build_object('reg_number', public.reg_code(r.reg_number), 'full_name', r.full_name,
+                                            'status', r.status) order by r.reg_number)
+        from public.registrations r
+        where r.event_id = p_event_id and r.ticket_token is null), '[]'::jsonb),
       'meal_slots', coalesce((
         select jsonb_agg(jsonb_build_object('id', s.id, 'day', s.day, 'meal', s.meal) order by s.day, s.meal)
         from public.meal_slots s where s.event_id = p_event_id), '[]'::jsonb),

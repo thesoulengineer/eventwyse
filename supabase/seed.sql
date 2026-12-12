@@ -182,14 +182,15 @@ insert into public.accommodation_blocks (option_id, name, capacity, sort_order) 
 
 -- ---------------------------------------------------------------------------
 -- Staff authenticators (local only). Add the secret to an authenticator app
--- to sign in as admin@ or organiser@ without enrolling:
+-- to sign in as admin@, organiser@ or gate@ without enrolling:
 --   JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
 -- (Playwright removes these and enrols its own; see e2e/helpers.ts.)
 -- ---------------------------------------------------------------------------
 insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
 values
   ('af000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'Seed authenticator', 'totp', 'verified', now(), now(), 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'),
-  ('af000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'Seed authenticator', 'totp', 'verified', now(), now(), 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP');
+  ('af000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'Seed authenticator', 'totp', 'verified', now(), now(), 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'),
+  ('af000000-0000-4000-8000-000000000005', 'a0000000-0000-4000-8000-000000000005', 'Seed authenticator', 'totp', 'verified', now(), now(), 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP');
 
 -- ---------------------------------------------------------------------------
 -- Slice 3: about 40 registrations in every status, made by calling the real

@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:e2e": "playwright test",
+    "test:unit": "node --test --experimental-strip-types --no-warnings \"src/**/*.test.ts\"",
     "typegen": "next typegen",
     "db:types": "supabase gen types typescript --local > src/types/supabase.ts"
   },
@@ -20,6 +21,7 @@
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-table": "^9.3.1",
+    "@zxing/browser": "^0.2.1",
     "bwip-js": "^4.11.4",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",

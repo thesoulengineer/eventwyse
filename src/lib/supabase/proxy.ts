@@ -34,7 +34,7 @@ export async function updateSession(request: NextRequest) {
   const claims = data?.claims
 
   const path = request.nextUrl.pathname
-  const isAdmin = path === '/admin' || path.startsWith('/admin/')
+  const isAdmin = path === '/admin' || path.startsWith('/admin/') || path === '/scan' || path.startsWith('/scan/')
   const isPublic = PUBLIC_ADMIN_PATHS.some((p) => path === p || path.startsWith(p + '/'))
 
   if (isAdmin && !isPublic && (!claims || claims.aal !== 'aal2')) {
