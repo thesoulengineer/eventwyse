@@ -210,7 +210,7 @@ export function FormBuilder({ eventId, draft, initial }: { eventId: string; draf
               <Link href={`/admin/events/${eventId}/setup/1`}>← Back</Link>
             </Button>
             <Button asChild className="h-10 px-3.5 text-sm">
-              <Link href={`/admin/events/${eventId}/setup/5`}>Continue →</Link>
+              <Link href={`/admin/events/${eventId}/setup/3`}>Continue →</Link>
             </Button>
           </>
         }

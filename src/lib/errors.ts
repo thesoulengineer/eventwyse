@@ -92,7 +92,6 @@ export const ERROR_COPY: Record<string, string> = {
   MESSAGE_NOT_FOUND: "We couldn’t find that. It may have been removed.",
   SEAT_PICKING_OFF: "Your organiser will give you a seat.",
   BUS_HAS_PASSENGERS: "Move or unassign everyone on this bus first.",
-  BLOCK_NOT_FOUND: "We couldn’t find that. It may have been removed.",
   CONDUCTOR_ALREADY_STAFF: "{email} already has a staff account. Assign them from Organisers.",
 }
 

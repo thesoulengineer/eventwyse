@@ -91,3 +91,11 @@ export function formatDateTime(value: string | Date): string {
   const p = parts(new Date(value))
   return `${Number(p.day)} ${p.month} ${p.year}, ${p.time}`
 }
+
+/** "Fri 05 Feb, 13:00" (Botswana time): bus departures. */
+export function formatTime(value: string | Date): string {
+  const d = new Date(value)
+  const weekday = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, weekday: 'short' }).format(d)
+  const p = parts(d)
+  return `${weekday} ${p.day} ${p.month}, ${p.time}`
+}

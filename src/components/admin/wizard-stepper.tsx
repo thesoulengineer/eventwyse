@@ -5,20 +5,20 @@ import { cn } from '@/lib/utils'
 export const WIZARD_STEPS = [
   { n: 1, name: 'Basics & payment' },
   { n: 2, name: 'Registration form' },
-  { n: 3, name: 'Catering', later: true },
-  { n: 4, name: 'Stay & travel', later: true },
+  { n: 3, name: 'Catering', optional: true },
+  { n: 4, name: 'Stay & travel', optional: true },
   { n: 5, name: 'Organisers & publish' },
 ] as const
 
 /**
  * New-event stepper. Steps before the current one are complete; once the draft
- * exists every step is a link. Catering and Stay & travel arrive with add-ons (slice 4).
+ * exists every step is a link. Catering and Stay & travel are optional.
  */
 export function WizardStepper({ current, eventId }: { current: number; eventId: string | null }) {
   return (
     <ol aria-label="New event steps" className="flex flex-col gap-1 max-lg:flex-row max-lg:flex-wrap">
       {WIZARD_STEPS.map((s) => {
-        const done = s.n < current && !('later' in s)
+        const done = s.n < current
         const here = s.n === current
         const body = (
           <>
@@ -35,7 +35,7 @@ export function WizardStepper({ current, eventId }: { current: number; eventId: 
             </span>
             <span className="flex flex-col">
               <span className={cn('text-sm', here ? 'font-semibold text-neutral-950' : 'font-medium text-neutral-700')}>{s.name}</span>
-              {'later' in s ? <span className="text-xs text-neutral-500">Optional · coming soon</span> : null}
+              {'optional' in s ? <span className="text-xs text-neutral-500">Optional</span> : null}
             </span>
             {done ? <span className="sr-only">(complete)</span> : null}
           </>
@@ -59,10 +59,9 @@ export function WizardStepper({ current, eventId }: { current: number; eventId: 
   )
 }
 
-/** Steps 3 and 4 are skipped until slice 4. */
 export function nextStep(n: number) {
-  return n === 2 ? 5 : n + 1
+  return Math.min(5, n + 1)
 }
 export function previousStep(n: number) {
-  return n === 5 ? 2 : n - 1
+  return Math.max(1, n - 1)
 }
