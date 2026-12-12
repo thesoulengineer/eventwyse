@@ -1,4 +1,4 @@
-# Database contract (repo v2, as of 12 Dec 2026)
+# Database contract (repo v2, as of 13 Dec 2026)
 
 The source of truth is **this repository's migrations**: `supabase/migrations/20261208000001`–`…017`. Files 01–08 are v1. Migration 09 tears down the v1 workflow tables, and 10–17 build v2.
 
@@ -73,7 +73,7 @@ REG numbers are **per event** (`registrations.reg_number`, shown with `reg_code(
 | Table | What | App can |
 |---|---|---|
 | `profiles` | id, email, full_name, staff_role, and last-used pre-fill values: whatsapp, date_of_birth, gender, home_church | Read own; super admins read all; managers read their attendees. Update own full_name, date_of_birth, gender, home_church, whatsapp (column grants). `staff_role` only through `set_staff_role`. |
-| `events` | title, slug, description, venue, starts_at, ends_at, capacity, price, requires_approval, time_to_pay_hours, transport_enabled, bus_price, allow_walk_ins, phase, registration_opens_at, registration_closes_at, add_ons_close_at, bank_name, bank_account, cover_path, logo_path | Anyone reads non-draft events (anon gets a column subset without bank details or `registration_opens_at`; `public_events` view). **Direct write: super admins** (insert/update on listed columns, not `phase`), until Event Day. Organisers change settings through `update_event_settings`. Checks: `events_opens_before_closes`, `events_closes_before_start` (`registration_closes_at <= starts_at`), `events_add_ons_close_before_start`. The slug can't change after publishing (`SLUG_LOCKED`). |
+| `events` | title, slug, description, venue, starts_at, ends_at, capacity, price, requires_approval, time_to_pay_hours, reminder_hours (1–168, default 24; slice 3), transport_enabled, bus_price, allow_walk_ins, phase, registration_opens_at, registration_closes_at, add_ons_close_at, bank_name, bank_account, cover_path, logo_path | Anyone reads non-draft events (anon gets a column subset without bank details or `registration_opens_at`; `public_events` view). **Direct write: super admins** (insert/update on listed columns, not `phase`), until Event Day. Organisers change settings through `update_event_settings`. Checks: `events_opens_before_closes`, `events_closes_before_start` (`registration_closes_at <= starts_at`), `events_add_ons_close_before_start`. The slug can't change after publishing (`SLUG_LOCKED`). |
 | `event_staff` | event_id + profile_id + stations (`gate`, `meal`, `board:*`, `board:<bus_id>`; empty for organisers) | **Direct write: super admins** (insert, delete, update `stations`), only for profiles whose role is organiser or checkin. Prefer `set_event_staff`. Audited by trigger (`staff.assigned`, `staff.unassigned`, `staff.stations_changed`). |
 | `staff_invites` | email, staff_role, event_ids, stations, invited_by, expires_at (7 days), accepted_at, revoked_at, token_hash | Nothing directly (no grants). Read through `staff_directory()` / `my_staff_invite()`; the server looks invites up by `token_hash` with the service role. |
 | `event_questions` | label, help_text, type, options, required, show_if, sort_order, is_dietary | Public with the event. **Direct write: super admins**, until Event Day. The type is locked once the question has answers (`QUESTION_LOCKED`); an answered question can't be deleted (23503 on `answers_question_id_fkey`). |
@@ -81,7 +81,7 @@ REG numbers are **per event** (`registrations.reg_number`, shown with `reg_code(
 | `accommodation_options`, `accommodation_blocks` | What attendees book; blocks are rooms/dorms with beds | Options public. **Direct write: super admins**, until Event Day. |
 | `buses`, `bus_held_seats` | Layout (rows × seats_left + seats_right), departs_at, pickup_point, conductor_name/phone; seats held back | **Direct write: managers** (`can_manage_event`), until Event Day |
 | `message_templates` | Per key and channel; `event_id null` = workspace default, an event row overrides it | **Direct write: managers** for their events; super admins for defaults. Editable on Event Day. |
-| `registrations` | reg_number, status, the step-1 details (full_name, whatsapp, date_of_birth, gender, home_church), add-ons booked (meal_package_id, wants_bus, accommodation_option_id) and amounts paid for each, ticket_token, confirmed_at, is_walk_in | Read own, managers read the event's. No writes. |
+| `registrations` | reg_number, status, the step-1 details (full_name, whatsapp, date_of_birth, gender, home_church, and guardian_name, guardian_phone for under-18s, D5), add-ons booked (meal_package_id, wants_bus, accommodation_option_id) and amounts paid for each, ticket_token, confirmed_at, is_walk_in | Read own, managers read the event's. No writes. |
 | `answers` | registration_id, question_id, value (jsonb) | Read own / managers |
 | `payments` | kind, amount_due, line_items (jsonb `[{label, amount}]`), reference, status, method, due_at, remaining_seconds_at_submit, target add-on | Read own / managers |
 | `proofs` | payment_id, storage_path, amount, uploaded_at, status, rejection_reason, reviewed_by, reviewed_at. Every upload is kept. | Read own / managers |
@@ -89,13 +89,14 @@ REG numbers are **per event** (`registrations.reg_number`, shown with `reg_code(
 | `seat_assignments` | bus_id, seat_number, registration_id, boarded_at | Read own / scanners of the event |
 | `scans`, `gate_checkins`, `meal_servings`, `scanner_devices` | Scan log and its results | Scanners of the event |
 | `help_desk_cases` | Event Day cases | Managers |
-| `message_queue` | Outgoing messages: template_key, channel, variables, status (queued/sent/failed/cancelled), send_after, error | Managers read. Nothing sends yet. |
+| `message_queue` | Outgoing messages: template_key, channel, variables, status (queued/sent/failed/cancelled), send_after, attempts, error | Managers read. Sent by `/api/outbox` (see Outbox). |
+| `registration_notes` | registration_id, author_id, body (1–2000 chars), created_at. Slice 3. | Managers read. Written by `add_registration_note`. |
 | `churches` | id, name (unique ignoring case and spaces) | Anyone reads. **Direct write: super admins.** Audited (`church.added`, `church.renamed`, `church.removed`). Registrations keep `home_church` as free text (decision D3). |
 | `audit_log` | at, actor_id (null = System), action, event_id, target_type, target_id, details | **Super admins only.** Kept 12 months (`purge_audit_log` cron). |
 
 Views: `public_events` (non-draft events, public columns) and `pop_review_queue` (every submitted proof with payment and registration details; RLS applies).
 
-There is **no** `registration_events` table in v2: a registration's history is in `audit_log`, which organisers can't read. Slice 3 adds `registration_history()`.
+There is **no** `registration_events` table in v2: a registration's history is in `audit_log`, which organisers can't read. `registration_history()` (slice 3) gives managers that history plus notes, messages and check-ins.
 
 Storage:
 - `pop`: private, path `{event_id}/{registration_id}/{file}`. The owner uploads while a payment is open; the owner and managers read. No update or delete.
@@ -104,9 +105,10 @@ Storage:
 
 Cron (migration 17):
 - `expire_overdue()` every 5 min: an unpaid `registration` payment past `due_at` expires and frees the place, seat and bed. An unpaid add-on payment just lapses.
-- `enqueue_payment_reminders()` every 5 min: queues `payment_reminder` **6 hours** before `due_at`.
+- `enqueue_payment_reminders()` every 5 min: queues `payment_reminder` `events.reminder_hours` before `due_at` (default 24, D8).
 - `enqueue_bus_details()` hourly: queues `bus_details` 2 days before the event (template off by default).
 - `purge_audit_log()` daily.
+- `send-outbox` every minute (slice 3): `private.kick_outbox()` POSTs to the app's `/api/outbox` when something is due. See Outbox.
 - `open_scheduled_events()` every 5 min (slice 2): opens drafts whose `registration_opens_at` has passed, with the publish checks; a failure is logged once per opening time (`event.scheduled_open_failed`).
 
 ## Functions the app calls
@@ -117,13 +119,13 @@ All are `security definer`, check the caller inside, and raise coded errors.
 
 | Function | Who | Does |
 |---|---|---|
-| `hold_seat(p_event_id, p_details, p_answers, p_meal_package_id, p_wants_bus, p_accommodation_option_id)` | Signed-in attendee with a **verified email** | Step 4 "Review and hold seat". `p_details` = `{full_name, whatsapp, date_of_birth, gender: "female"\|"male", home_church}`; `p_answers` = `{question_id: value}`. Something owed → `awaiting_payment` + `registration` payment, deadline `time_to_pay_hours`. Nothing owed and approval → `pending_approval`. Otherwise → `confirmed` + ticket. Queues `seat_held`. Updates the profile's pre-fill values. |
-| `submit_pop(p_payment_id, p_storage_path)` | Owner | Upload to `pop/{event_id}/{registration_id}/…` first. Pauses the clock (`remaining_seconds_at_submit`). |
+| `hold_seat(p_event_id, p_details, p_answers, p_meal_package_id, p_wants_bus, p_accommodation_option_id)` | Signed-in attendee with a **verified email** | Step 4 "Review and hold seat". `p_details` = `{full_name, whatsapp, date_of_birth, gender: "female"\|"male", home_church, guardian_name, guardian_phone}`; the guardian keys are required when the attendee is under 18 on the event's start date (Africa/Gaborone), else ignored (`GUARDIAN_REQUIRED`, D5); `p_answers` = `{question_id: value}`. Something owed → `awaiting_payment` + `registration` payment, deadline `time_to_pay_hours`. Nothing owed and approval → `pending_approval`. Otherwise → `confirmed` + ticket. Queues `seat_held`. Updates the profile's pre-fill values. |
+| `submit_pop(p_payment_id, p_storage_path)` | Owner | Upload to `pop/{event_id}/{registration_id}/…` first. Pauses the clock (`remaining_seconds_at_submit`). Queues `pop_received`. |
 | `review_pop(p_proof_id, p_accept, p_reason)` | Managers | Accept: payment accepted; registration payment → confirmed + ticket + bed; add-on → applied. Reject (reason required): back to awaiting payment with exactly the time it had left; queues `pop_rejected`. Returns `payments`. |
-| `approve_registration(p_registration_id, p_approve)` | Managers | Only for `pending_approval`, which today means **free** events. Approve → confirmed + ticket. Decline → cancelled. No reason, no message. Slice 3 changes this. |
-| `cancel_registration(p_registration_id)` | Owner or managers | Cancels open payments, frees bus seat and bed. Phases registration_open → add_ons_closed. |
+| `approve_registration(p_registration_id, p_approve, p_reason default null)` | Managers | Only for `pending_approval`, which means **free** events (D7: paid events never wait for approval). Approve → confirmed + ticket. Decline needs a reason (`REASON_REQUIRED`) → cancelled, queues `declined` with `{reason}`, audits `registration.declined`. The 2-argument version is gone (slice 3). |
+| `cancel_registration(p_registration_id)` | Owner or managers | Cancels open payments, frees bus seat and bed. Queues `cancelled`. Phases registration_open → add_ons_closed. |
 | `request_add_on_change(p_registration_id, p_kind, p_meal_package_id, p_wants_bus, p_accommodation_option_id)` | Owner | More expensive than what was paid → new payment for the difference (`-M`/`-B`/`-A`). Same or cheaper → applied at once, no refund. Returns `{applied, payment_id, amount_due, reference}`. |
-| `set_event_phase(p_event_id, p_phase)` | Publishing: **super admin**. Then managers, one step forward or back; back into draft: **super admin** (D9) | Leaving draft runs the publish checks (`PUBLISH_BLOCKED`, detail lists what's missing). Entering `add_ons_closed` cancels every unpaid payment. Logged by the events audit trigger. |
+| `set_event_phase(p_event_id, p_phase, p_notify default false)` | Publishing: **super admin**. Then managers, one step forward or back; back into draft: **super admin** (D9) | Leaving draft runs the publish checks (`PUBLISH_BLOCKED`, detail lists what's missing). Entering `add_ons_closed` cancels every unpaid payment (and queues `expired` for registrations that end). `p_notify` queues `phase_notice` with `{phase}` to every active registration. Logged by the events audit trigger. The 2-argument version is gone (slice 3). |
 | `set_staff_role(p_user_id, p_role)` | Super admin | `null` removes staff access and every assignment. Can't change own role (`CANNOT_DEMOTE_SELF`). |
 
 ### Staff access (slice 1, migration `20261209000001`)
@@ -143,11 +145,38 @@ All are `security definer`, check the caller inside, and raise coded errors.
 
 | Function | Who | Does |
 |---|---|---|
-| `update_event_settings(p_event_id, p_changes jsonb)` | Managers, draft to add-ons closed | Organisers' settings: title, description, venue, starts_at, ends_at, capacity, registration_closes_at, add_ons_close_at, cover_path, logo_path, allow_walk_ins. Any other key → `FORBIDDEN`. Returns `events`. |
+| `update_event_settings(p_event_id, p_changes jsonb)` | Managers, draft to add-ons closed | Organisers' settings: title, description, venue, starts_at, ends_at, capacity, registration_closes_at, add_ons_close_at, cover_path, logo_path, allow_walk_ins, reminder_hours (slice 3). Any other key → `FORBIDDEN`. Returns `events`. |
 | `slug_available(p_slug, p_event_id default null)` | Super admin | The live link check (RLS hides other drafts). |
 | `reorder_event_questions(p_event_id, p_ids uuid[])` | Super admin, while editable | Writes every `sort_order`; `INVALID_INPUT` unless each question is listed once. |
 | `event_overview(p_event_id)` | Managers | jsonb: `capacity`, `counts` by status, `active`, `deadlines_24h`, `reminder_hours`, `proofs_waiting`, `oldest_proof {reg_code, uploaded_at, registration_id}`, `recent` (last 10 audit rows with `actor_name`, 'System' when null). |
 | `open_scheduled_events()` | Cron only | See Cron. |
+
+### Payment loop and messages (slice 3, migrations `20261213000001`–`…002`)
+
+| Function | Who | Does |
+|---|---|---|
+| `approval_queue(p_event_id)` | Managers | `pending_approval` registrations, oldest first: reg_number, full_name, age, home_church, church_unlisted, guardian_name/phone, under_18, first_time, answers_summary, meal_package, wants_bus, accommodation. |
+| `registration_history(p_registration_id)` | Managers | Timeline rows `at, kind (audit/note/message/checkin), action, details, actor_name`. |
+| `registration_account(p_registration_id)` | Managers | The attendee's account email, created date and number of events. |
+| `add_registration_note(p_registration_id, p_body)` | Managers | Internal note (`NOTE_REQUIRED`); audits `registration.note_added`. |
+| `resend_ticket(p_registration_id)` | Managers | Confirmed only (`INVALID_STATUS`); queues `ticket_issued` again; audits `registration.ticket_resent`. |
+| `message_attendee(p_registration_id, p_subject, p_body)` | Managers | Queues `direct` (`NO_EMAIL` for walk-ins); audits `message.direct`. |
+| `broadcast_recipients(p_event_id, p_statuses)` | Managers | Count of registrations with an email in those statuses. |
+| `send_broadcast(p_event_id, p_statuses, p_subject, p_body)` | Managers | Queues `broadcast` to each (`RECIPIENTS_REQUIRED`); returns the count; audits `message.broadcast`. Subject ≤ 200, body ≤ 5000 (`SUBJECT_REQUIRED`, `MESSAGE_REQUIRED`, `MESSAGE_TOO_LONG`). |
+| `send_payment_reminders_now(p_event_id)` | Managers | Queues `payment_reminder` for every open deadline in the next `reminder_hours` not yet reminded; returns the count; audits `message.reminders_sent`. |
+| `effective_message_templates(p_event_id)` | Managers | Per key: the event's own row if any, else the default; `is_custom`, `template_id`. The app edits `message_templates` directly (select, then update or insert: the partial unique indexes rule out upsert). |
+| `claim_messages(p_limit)`, `finish_message(p_id, p_ok, p_error)` | **service_role only** | The outbox. `claim` leases due queued email messages for 5 minutes (`attempts + 1`) and returns everything needed to send. `finish` marks sent, or retries after 5 × attempts minutes, failing for good after 4 attempts. |
+
+New message keys: `declined`, `pop_received`, `expired`, `cancelled`, `phase_notice`, `broadcast`, `direct` (`{subject}`/`{body}` templates). `private.queue_message` always queues; `private.enqueue_message` respects `auto_send` (an organiser can switch an automatic message off).
+
+**Outbox (sender decision, slice 3).** Email goes out through a Next.js route, not an Edge Function. `send-outbox` (pg_cron, every minute) calls `private.kick_outbox()`, which reads two Vault secrets, `outbox_url` (e.g. `https://eventwyse.vercel.app/api/outbox`) and `outbox_secret`, and POSTs with `Authorization: Bearer <outbox_secret>` through pg_net, only when a message is due. The route checks the bearer against `OUTBOX_SECRET`, claims batches with the service role, renders the template and sends with `src/lib/email.ts` (Mailpit locally, Resend in production). Without both Vault secrets the job does nothing, so the hosted project sends nothing until they're set:
+
+```sql
+select vault.create_secret('https://eventwyse.vercel.app/api/outbox', 'outbox_url');
+select vault.create_secret('<same value as OUTBOX_SECRET in Vercel>', 'outbox_secret');
+```
+
+Locally, call the route yourself (`curl -X POST -H "Authorization: Bearer $OUTBOX_SECRET" http://127.0.0.1:3000/api/outbox`), as the Playwright tests do.
 
 ### Read helpers and exports
 
@@ -233,6 +262,15 @@ Supabase returns `error.message` = code, `error.details` = readable detail. Uniq
 | `SLUG_LOCKED` | The link can't change after publishing: it would break links already shared. |
 | `QUESTION_LOCKED` | People have already answered this, so its answer type is locked. |
 | `INVALID_INPUT` | Something went wrong. Refresh and try again. |
+| `GUARDIAN_REQUIRED` | Under-18s need a parent or guardian's name and phone number. |
+| `SUBJECT_REQUIRED` | Add a subject. |
+| `MESSAGE_REQUIRED` | Write a message. |
+| `MESSAGE_TOO_LONG` | That's too long. Keep the subject under 200 characters and the message under 5,000. |
+| `RECIPIENTS_REQUIRED` | Choose who gets this message. |
+| `NO_EMAIL` | Walk-ins have no email address, so we can't email them. |
+| `NOTE_REQUIRED` | Write a note first. |
+| `MESSAGE_NOT_FOUND` | We couldn't find that. It may have been removed. |
+| `23514` on `events_reminder_hours_range` / `registration_notes_body_check` | Under the field: "Enter between 1 and 168 hours." / "Notes can be up to 2,000 characters." |
 | `23505` on `events_slug_key` | That link is taken. Try another. |
 | `23514` on `events_closes_before_start` / `events_opens_before_closes` / `events_add_ons_close_before_start` | Shown under the field: "Registration must close before the event starts.", etc. (`CONSTRAINT_COPY` in `errors.ts`) |
 | `23503` on `answers_question_id_fkey` | People have answered this. Make it optional instead. |
@@ -279,8 +317,8 @@ Test every new function with pgTAP (`supabase/tests/NN_*.sql`, run with `supabas
 - ~~**D2**~~ Decided 9 Dec 2026: no "Keep me signed in" checkbox; session length is set project-wide in the dashboard.
 - ~~**D3**~~ Decided 12 Dec 2026: a managed list (`churches`, super admins edit it under Churches) plus "not listed → type it". Registrations keep free text.
 - ~~**D4**~~ Decided 12 Dec 2026: Sabbath pause is later, not v1. The Settings card is hidden; the publish checklist lists it as later.
-- **D5** Guardian details for under-18s
+- ~~**D5**~~ Decided 12 Dec 2026: collect a guardian name and phone for anyone under 18 on the event's start date; shown on Approvals and the attendee record.
 - **D6** Refund policy on cancellation (the database refunds nothing; amounts paid stay on the registration)
-- **D7** Approval before payment for paid events. The canvas shows it; the database skips approval whenever money is owed. Recommended: build it (slice 3).
-- **D8** Payment reminder timing: the database sends it 6 hours before the deadline; the Messages board says 24 hours. Recommended: a per-event setting, default 24h.
+- ~~**D7**~~ Decided 12 Dec 2026: keep it as built. Paid events never wait for approval; "Approve each registration" applies to free events only (the switch says so).
+- ~~**D8**~~ Decided 12 Dec 2026: per-event `events.reminder_hours`, default 24, set on the Messages screen.
 - ~~**D9**~~ Decided 12 Dec 2026: publishing is super admin only; organisers can move back one phase too (reopen registration), except back into draft.

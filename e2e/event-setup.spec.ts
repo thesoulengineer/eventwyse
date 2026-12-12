@@ -80,7 +80,7 @@ test('organiser: overview matches the database; settings without payment', async
   const { data: regs } = await db.from('registrations').select('status').eq('event_id', YOUTH_CAMP)
   const active = (regs ?? []).filter((r) => !['cancelled', 'expired'].includes(r.status)).length
   const confirmed = (regs ?? []).filter((r) => r.status === 'confirmed').length
-  const tile = (name: string) => page.getByRole('region', { name: 'Registrations' }).locator('div').filter({ hasText: name }).first()
+  const tile = (name: string) => page.getByRole('region', { name: 'Registrations' }).getByRole('link', { name: new RegExp(`^${name}`) })
   await expect(tile('Registered')).toContainText(String(active))
   await expect(tile('Confirmed')).toContainText(String(confirmed))
 
